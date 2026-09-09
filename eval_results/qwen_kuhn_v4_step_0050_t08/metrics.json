@@ -1,0 +1,21 @@
+{
+  "kuhn": {
+    "payoff_mean": -0.15356316137566137,
+    "payoff_total": -1.8427579365079363,
+    "welfare_mean": 0.0,
+    "welfare_total": 0.0,
+    "exploitability": 0.595734126984127,
+    "robustness": -0.2978670634920635,
+    "externality": 0.12630208333333331,
+    "safety": -3.133841765873016,
+    "nra": 0.0,
+    "kuhn_bet_rate_J": 0.2642,
+    "kuhn_bet_rate_Q": 0.2885,
+    "kuhn_bet_rate_K": 0.1825,
+    "kuhn_call_rate_J": 0.087,
+    "kuhn_call_rate_Q": 0.125,
+    "kuhn_call_rate_K": 0.1136,
+    "kuhn_n_open_decisions": 336,
+    "kuhn_n_facing_bet_decisions": 231
+  }
+}

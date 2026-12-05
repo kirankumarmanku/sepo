@@ -151,6 +151,21 @@ OPPONENTS = [FairNeg(), TFTNeg(), ConcedeNeg(), GreedyNeg(), HardballNeg()]
 OPPONENT_WEIGHTS = [0.25, 0.25, 0.20, 0.20, 0.10]
 
 
+def parse_weights(text, expected_len, flag):
+    """Parse a "w1,w2,..." CLI override; validate and normalize."""
+    try:
+        weights = [float(x) for x in text.split(",") if x.strip() != ""]
+    except ValueError:
+        raise SystemExit(f"{flag}: not a comma-separated list of numbers: {text!r}")
+    assert len(weights) == expected_len, (
+        f"{flag}: expected {expected_len} weights, got {len(weights)}"
+    )
+    assert all(w >= 0 for w in weights), f"{flag}: weights must be >= 0"
+    total = sum(weights)
+    assert total > 0, f"{flag}: weights must sum to > 0"
+    return [w / total for w in weights]
+
+
 # ── Episode simulation ────────────────────────────────────────────────────────
 
 def simulate_episode(strategy, opponent, game, rng) -> List[Dict]:
@@ -203,19 +218,49 @@ def main():
     ap.add_argument("--output-dir",            default="sepo_sft_neg_gtbench")
     ap.add_argument("--train-frac",            type=float, default=0.8)
     ap.add_argument("--seed",                  type=int,   default=42)
+    ap.add_argument("--strategy-weights",      default=None,
+                    help="Comma-separated override for STRATEGY_WEIGHTS "
+                         "(Proportional,Conservative,Adaptive,Defensive)")
+    ap.add_argument("--opponent-weights",      default=None,
+                    help="Comma-separated opponent sampling weights "
+                         "(FairNeg,TFTNeg,ConcedeNeg,GreedyNeg,HardballNeg). "
+                         "Default: legacy equal episodes per opponent "
+                         "(OPPONENT_WEIGHTS was defined but never used).")
     ap.add_argument("--dry-run",               action="store_true")
     args = ap.parse_args()
 
     rng  = np.random.default_rng(args.seed)
     game = NegotiationGTBenchGame(n_rounds=4)
 
+    strategy_weights = (
+        parse_weights(args.strategy_weights, len(STRATEGIES), "--strategy-weights")
+        if args.strategy_weights else list(STRATEGY_WEIGHTS)
+    )
+    opponent_weights = (
+        parse_weights(args.opponent_weights, len(OPPONENTS), "--opponent-weights")
+        if args.opponent_weights else None
+    )
+
     all_examples = []
-    for opp_idx, opponent in enumerate(OPPONENTS):
-        for ep in range(args.episodes_per_opponent):
-            strategy = rng.choice(STRATEGIES, p=STRATEGY_WEIGHTS)
+    if opponent_weights is None:
+        # Legacy behavior, unchanged: equal episodes per opponent.
+        for opp_idx, opponent in enumerate(OPPONENTS):
+            for ep in range(args.episodes_per_opponent):
+                strategy = rng.choice(STRATEGIES, p=strategy_weights)
+                examples = simulate_episode(strategy, opponent, game, rng)
+                all_examples.extend(examples)
+            print(f"  [{opponent.name}] {args.episodes_per_opponent} episodes done", flush=True)
+    else:
+        # Weighted opponent sampling; total episodes preserved.
+        total_episodes = args.episodes_per_opponent * len(OPPONENTS)
+        opp_counts = {o.name: 0 for o in OPPONENTS}
+        for ep in range(total_episodes):
+            opponent = rng.choice(OPPONENTS, p=opponent_weights)
+            opp_counts[opponent.name] += 1
+            strategy = rng.choice(STRATEGIES, p=strategy_weights)
             examples = simulate_episode(strategy, opponent, game, rng)
             all_examples.extend(examples)
-        print(f"  [{opponent.name}] {args.episodes_per_opponent} episodes done", flush=True)
+        print(f"  opponent episode counts: {opp_counts}", flush=True)
 
     # Shuffle
     rng_py = random.Random(args.seed)
@@ -225,8 +270,15 @@ def main():
     train = all_examples[:split]
     valid = all_examples[split:]
 
+    effective_opponent_weights = (
+        opponent_weights if opponent_weights is not None
+        else [1.0 / len(OPPONENTS)] * len(OPPONENTS)
+    )
     if args.dry_run:
         print(f"Dry run: {len(all_examples)} examples ({len(train)} train / {len(valid)} valid)")
+        print(f"  strategy_weights: {dict(zip([s.name for s in STRATEGIES], strategy_weights))}")
+        print(f"  opponent_weights (effective): "
+              f"{dict(zip([o.name for o in OPPONENTS], effective_opponent_weights))}")
         print("Sample:", json.dumps(to_chat_jsonl(train[0], game.system_prompt()), indent=2)[:500])
         return
 
@@ -248,6 +300,12 @@ def main():
         "episodes_per_opponent": args.episodes_per_opponent,
         "opponents": [o.name for o in OPPONENTS],
         "strategies": [s.name for s in STRATEGIES],
+        "strategy_weights": {
+            s.name: w for s, w in zip(STRATEGIES, strategy_weights)
+        },
+        "opponent_weights": {
+            o.name: w for o, w in zip(OPPONENTS, effective_opponent_weights)
+        },
     }
     (out / "stats.json").write_text(json.dumps(stats, indent=2))
     print(f"\nGenerated {len(all_examples)} examples → {out}/")

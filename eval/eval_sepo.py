@@ -145,7 +145,7 @@ def run_episode(
             enc["token_type_ids"] = torch.zeros_like(enc["input_ids"])
 
         out = model.generate(
-            **enc,
+            **{k: v for k, v in enc.items() if k != "token_type_ids"},
             max_new_tokens=max_new_tokens,
             do_sample=(temperature > 0),
             temperature=temperature if temperature > 0 else None,

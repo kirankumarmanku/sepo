@@ -211,7 +211,7 @@ def run_episode(
             [ActionStoppingCriteria(tokenizer, encoding["input_ids"].shape[1], game)]
         )
         out = model.generate(
-            **encoding,
+            **{k: v for k, v in encoding.items() if k != "token_type_ids"},
             max_new_tokens=max_new_tokens,
             do_sample=(temperature > 0),
             temperature=temperature if temperature > 0 else None,

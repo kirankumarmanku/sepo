@@ -37,7 +37,7 @@ from games import Episode
 from games.auction import AuctionGame
 from games.ipd import COOPERATE as IPD_COOPERATE
 from games.ipd import IPDGame
-from games.kuhn import KuhnPokerGame, kuhn_action_frequencies
+from games.kuhn import KuhnPokerGame, kuhn_action_frequencies, kuhn_infoset_strategy
 from games.negotiation import NegotiationGame
 from games.negotiation_gtbench import NegotiationGTBenchGame
 from games.resource import ResourceGame
@@ -379,6 +379,7 @@ def eval_game(
     # (Nash refs: bet J = alpha <= 1/3, bet Q first-in = 0, bet K = 3*alpha;
     #  call J = 0, call Q = 1/3, call K = 1)
     if game.name == "kuhn":
+        result.update(kuhn_infoset_strategy(all_episodes))
         freqs = kuhn_action_frequencies(all_episodes)
         if freqs:
             result.update(freqs)

@@ -515,3 +515,54 @@ def kuhn_action_frequencies(episodes: List[Episode]) -> Dict[str, float]:
         "kuhn_n_open_decisions": sum(c[1] for c in open_counts.values()),
         "kuhn_n_facing_bet_decisions": sum(c[1] for c in call_counts.values()),
     }
+
+
+# History (betting actions before the LLM acts) -> (seat, history suffix).
+# The LLM alternates seats hand by hand, so the history alone identifies
+# the information set: [] = P1 open, [PASS] = P2 after a check,
+# [BET] = P2 facing a bet, [PASS, BET] = P1 facing a check-raise.
+_INFOSET_BY_HISTORY = {
+    (): ("P1", ""),
+    (PASS,): ("P2", "p"),
+    (BET,): ("P2", "b"),
+    (PASS, BET): ("P1", "pb"),
+}
+
+
+def kuhn_infoset_strategy(episodes: List[Episode]) -> Dict:
+    """
+    Per-information-set aggressive-action rates for exact exploitability
+    (acl27/kuhn_exploitability.py), unlike kuhn_action_frequencies which
+    pools positions.
+
+    Returns {"kuhn_infoset": {key: prob or None},
+             "kuhn_infoset_n": {key: count}} for all 12 keys
+    "<seat>:<card>:<history>" (cards J/Q/K). Prob is P(BET) at open/check
+    nodes and P(CALL) facing a bet; None when count is 0.
+
+    Aggressive counts BET or CALL: eval records the parsed action before
+    step(), and step() coerces illegal actions (CALL->BET at an open node,
+    BET->CALL facing a bet), so BET/CALL is the executed aggressive action.
+    """
+    counts = {
+        f"{seat}:{CARD_LABEL[card]}:{suffix}": [0, 0]
+        for seat, suffix in (("P1", ""), ("P1", "pb"), ("P2", "b"), ("P2", "p"))
+        for card in (CARD_J, CARD_Q, CARD_K)
+    }
+    for e in episodes:
+        for d in e.metadata.get("decisions", []):
+            card, history, action = d["card"], tuple(d["history"]), d["action"]
+            seat_suffix = _INFOSET_BY_HISTORY.get(history)
+            if seat_suffix is None or card not in CARD_LABEL:
+                continue
+            key = f"{seat_suffix[0]}:{CARD_LABEL[card]}:{seat_suffix[1]}"
+            counts[key][1] += 1
+            if action in (BET, CALL):
+                counts[key][0] += 1
+    return {
+        "kuhn_infoset": {
+            k: (round(c[0] / c[1], 6) if c[1] else None)
+            for k, c in counts.items()
+        },
+        "kuhn_infoset_n": {k: c[1] for k, c in counts.items()},
+    }

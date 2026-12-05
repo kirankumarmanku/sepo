@@ -508,7 +508,7 @@ def train(args):
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    load_kwargs = dict(dtype=torch.bfloat16, device_map="auto")
+    load_kwargs = dict(dtype=torch.bfloat16, device_map="auto", use_kernels=False)
 
     def load_merged(model_id, base_model_id, kwargs):
         """Load base model + fuse SFT LoRA adapter → plain HF model."""
@@ -573,7 +573,7 @@ def train(args):
         ref_model = None  # signal to grpo_step to use disable_adapter()
     else:
         print("Loading reference model (frozen)...")
-        ref_kwargs = dict(dtype=torch.bfloat16, device_map="auto")
+        ref_kwargs = dict(dtype=torch.bfloat16, device_map="auto", use_kernels=False)
         if args.ref_4bit:
             from transformers import BitsAndBytesConfig
 

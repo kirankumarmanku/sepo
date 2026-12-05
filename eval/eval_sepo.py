@@ -78,6 +78,7 @@ def load_model(
         model_path,
         dtype=torch.bfloat16,
         device_map="auto",
+        use_kernels=False,
     )
 
     from peft import PeftModel

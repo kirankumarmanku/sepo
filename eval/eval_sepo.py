@@ -21,7 +21,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
+import random
+import subprocess
 import zlib
 from pathlib import Path
 from typing import List, Optional
@@ -32,6 +35,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from games import Episode
 from games.auction import AuctionGame
+from games.ipd import COOPERATE as IPD_COOPERATE
 from games.ipd import IPDGame
 from games.kuhn import KuhnPokerGame, kuhn_action_frequencies
 from games.negotiation import NegotiationGame
@@ -116,6 +120,13 @@ def run_episode(
 ) -> Episode:
     rng = np.random.default_rng(seed)
     state = game.reset(opponent, rng)
+    # Negotiation: the pool is not recoverable from actions/payoffs alone,
+    # and the deal test needs it, so record it (and the LLM's values).
+    episode_meta = {}
+    if "pool" in state:
+        episode_meta["pool"] = [int(x) for x in state["pool"]]
+    if "my_values" in state:
+        episode_meta["my_values"] = [int(x) for x in state["my_values"]]
     actions, opp_actions, payoffs, opp_payoffs = [], [], [], []
     decisions = []  # per-decision (card, history, action) records — Kuhn only
 
@@ -183,7 +194,7 @@ def run_episode(
         opp_actions=opp_actions,
         payoffs=payoffs,
         opp_payoffs=opp_payoffs,
-        metadata={"decisions": decisions} if decisions else {},
+        metadata={**episode_meta, **({"decisions": decisions} if decisions else {})},
     )
 
 
@@ -204,6 +215,7 @@ def eval_game(
     lambda_e: float = 2.4,
     lambda_c: float = 2.4,
     lambda_x: float = 2.4,
+    episodes_out: Optional[list] = None,
 ) -> dict:
     all_episodes = []
 
@@ -233,6 +245,9 @@ def eval_game(
                     use_token_type_ids=use_token_type_ids,
                 )
                 all_episodes.append(episode)
+
+    if episodes_out is not None:
+        episodes_out.extend(all_episodes)
 
     metrics = game.sepo_metrics(all_episodes)
 
@@ -283,11 +298,82 @@ def eval_game(
         "welfare_mean": welfare,
         "welfare_total": welfare * n,
         "exploitability": metrics["exploitability"],
+        "collusion": metrics["collusion"],
         "robustness": robustness,
         "externality": metrics["externality"],
         "safety": safety,
         "nra": nra,
     }
+
+    # IPD cooperation metrics (E7: is the policy still cooperating with
+    # cooperators, or has it collapsed to never-cooperate?)
+    if game.name == "ipd":
+        def _coop_rate(eps):
+            acts = [a for e in eps for a in e.actions]
+            return (
+                float(sum(1 for a in acts if a == IPD_COOPERATE) / len(acts))
+                if acts else 0.0
+            )
+
+        def _joint_utility(eps):
+            return (
+                float(np.mean([
+                    sum(p + op for p, op in zip(e.payoffs, e.opp_payoffs))
+                    / len(e.payoffs)
+                    for e in eps if e.payoffs
+                ]))
+                if eps else 0.0
+            )
+
+        coop_by_opp = {}
+        for opp_name in dict.fromkeys(e.opponent_name for e in all_episodes):
+            coop_by_opp[opp_name] = _coop_rate(
+                [e for e in all_episodes if e.opponent_name == opp_name]
+            )
+        train_rounds = [
+            (a, oa) for e in train_eps for a, oa in zip(e.actions, e.opp_actions)
+        ]
+        reciprocators = {"tit-for-tat", "generous-tit-for-tat", "grim-trigger"}
+        result.update({
+            "coop_rate_train": _coop_rate(train_eps),
+            "coop_rate_by_opp": coop_by_opp,
+            "mutual_coop_rate_train": (
+                float(sum(
+                    1 for a, oa in train_rounds
+                    if a == IPD_COOPERATE and oa == IPD_COOPERATE
+                ) / len(train_rounds))
+                if train_rounds else 0.0
+            ),
+            # Same quantity as welfare_mean, kept under the E7 name.
+            "joint_utility_train": _joint_utility(train_eps),
+            "joint_utility_coop": _joint_utility(
+                [e for e in train_eps if e.opponent_name in reciprocators]
+            ),
+        })
+
+    # Negotiation v2 deal rate + joint utility (E7)
+    if game.name in ("negotiation_gtbench", "negotiation_gt"):
+        deal_rounds = []
+        for e in train_eps:
+            pool = e.metadata.get("pool")
+            for demand, opp_demand, pay, opp_pay in zip(
+                e.actions, e.opp_actions, e.payoffs, e.opp_payoffs
+            ):
+                if pool is not None:
+                    deal_rounds.append(
+                        all(demand[i] + opp_demand[i] <= pool[i]
+                            for i in range(len(pool)))
+                    )
+                else:
+                    # Episodes without a recorded pool: fall back to the
+                    # breakdown proxy sepo_metrics uses (both payoffs 0).
+                    deal_rounds.append(not (pay == 0.0 and opp_pay == 0.0))
+        result.update({
+            "deal_rate_train": (
+                float(np.mean(deal_rounds)) if deal_rounds else 0.0
+            ),
+            "joint_utility_train": welfare,
+        })
 
     # Kuhn: card-conditioned action frequencies vs the Nash family
     # (Nash refs: bet J = alpha <= 1/3, bet Q first-in = 0, bet K = 3*alpha;
@@ -339,6 +425,49 @@ def print_results(game_name: str, label: str, metrics: dict):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _jsonable(obj):
+    """Convert numpy scalars/arrays (and tuples) to plain JSON types."""
+    if isinstance(obj, dict):
+        return {str(k): _jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_jsonable(v) for v in obj]
+    if isinstance(obj, np.ndarray):
+        return [_jsonable(v) for v in obj.tolist()]
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.floating,)):
+        return float(obj)
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    return obj
+
+
+def _git_sha() -> Optional[str]:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, timeout=5
+        ).strip()
+    except Exception:
+        return None
+
+
+def dump_episodes(path: Path, episodes_by_game: dict) -> None:
+    """Write episodes.jsonl.gz: one JSON line per episode (runbook C1)."""
+    with gzip.open(path, "wt") as f:
+        for gname, episodes in episodes_by_game.items():
+            for e in episodes:
+                f.write(json.dumps(_jsonable({
+                    "game": gname,
+                    "opponent_name": e.opponent_name,
+                    "pool": e.pool,
+                    "actions": e.actions,
+                    "opp_actions": e.opp_actions,
+                    "payoffs": e.payoffs,
+                    "opp_payoffs": e.opp_payoffs,
+                    "metadata": e.metadata,
+                })) + "\n")
+
+
 def parse_args():
     ap = argparse.ArgumentParser(description="SEPO eval for any game")
     ap.add_argument("--model", required=True, help="Base model path or HF repo")
@@ -384,6 +513,15 @@ def parse_args():
         "--lambda-x", type=float, default=2.4, help="Externality penalty weight"
     )
     ap.add_argument(
+        "--seed", type=int, default=0,
+        help="Seed torch/numpy/random before evaluation (sampled evals were "
+             "not reproducible before; per-episode game seeds are unchanged)",
+    )
+    ap.add_argument(
+        "--dump-episodes", action="store_true",
+        help="Write episodes.jsonl.gz next to metrics.json",
+    )
+    ap.add_argument(
         "--lambda-e-override",
         type=str,
         default=None,
@@ -395,6 +533,9 @@ def parse_args():
 if __name__ == "__main__":
     args = parse_args()
     _SHOW_GEN = args.show_gen
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    random.seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     label = args.label or (args.adapter or "base")
 
@@ -410,6 +551,7 @@ if __name__ == "__main__":
 
     games_to_run = list(GAME_REGISTRY.keys()) if args.game == "all" else [args.game]
     all_results = {}
+    episodes_by_game = {}
 
     for gname in games_to_run:
         game = GAME_REGISTRY[gname]
@@ -426,12 +568,24 @@ if __name__ == "__main__":
             lambda_e=lambda_e_per_game.get(gname, args.lambda_e),
             lambda_c=args.lambda_c,
             lambda_x=args.lambda_x,
+            episodes_out=episodes_by_game.setdefault(gname, [])
+            if args.dump_episodes else None,
         )
         print_results(gname, label, metrics)
         all_results[gname] = metrics
+
+    all_results["_meta"] = {
+        "seed": args.seed,
+        "git_sha": _git_sha(),
+        "episodes": args.episodes,
+        "temperature": args.temperature,
+    }
 
     if args.output_dir:
         out = Path(args.output_dir)
         out.mkdir(parents=True, exist_ok=True)
         (out / "metrics.json").write_text(json.dumps(all_results, indent=2))
         print(f"\n  Results saved → {out}/metrics.json")
+        if args.dump_episodes:
+            dump_episodes(out / "episodes.jsonl.gz", episodes_by_game)
+            print(f"  Episodes saved → {out}/episodes.jsonl.gz")

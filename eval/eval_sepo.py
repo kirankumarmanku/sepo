@@ -531,6 +531,11 @@ def parse_args():
              "(required for --exploit-pool br --game kuhn)",
     )
     ap.add_argument(
+        "--system-suffix-file", default=None,
+        help="Append this file's text to the game system prompt for this "
+             "eval only (prompting baseline, C4/E5)",
+    )
+    ap.add_argument(
         "--dump-episodes", action="store_true",
         help="Write episodes.jsonl.gz next to metrics.json",
     )
@@ -572,6 +577,12 @@ if __name__ == "__main__":
         # Eval-only exploiter-pool switch (C3/E3): exploitability and safety
         # keep the unchanged formula, computed against the swapped pool.
         original_exploiter_pool = game._exploiter_pool
+        original_system_prompt = game.system_prompt
+        if args.system_suffix_file:
+            suffix = Path(args.system_suffix_file).read_text().rstrip("\n")
+            game.system_prompt = (
+                lambda orig=original_system_prompt, s=suffix: orig() + "\n\n" + s
+            )
         if args.exploit_pool == "heldout":
             heldout = game.heldout_exploiter_pool
             if not heldout:
@@ -612,6 +623,7 @@ if __name__ == "__main__":
             )
         finally:
             game._exploiter_pool = original_exploiter_pool
+            game.system_prompt = original_system_prompt
         print_results(gname, label, metrics)
         all_results[gname] = metrics
 
@@ -622,6 +634,7 @@ if __name__ == "__main__":
         "temperature": args.temperature,
         "exploit_pool": args.exploit_pool,
         "br_table": args.br_table,
+        "system_suffix_file": args.system_suffix_file,
     }
 
     if args.output_dir:

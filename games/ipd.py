@@ -75,6 +75,68 @@ class AlternatingDefect(Opponent):
         return DEFECT if round_num % 2 == 0 else COOPERATE
 
 
+
+# ── Held-out exploiters (eval only, never trained against; runbook C3) ──────
+# In act(my_h, opp_h, rng), my_h is this opponent's own history and opp_h is
+# the LLM's history (see IPDGame.step).
+
+class SuspiciousTitForTat(Opponent):
+    """Defects first, then copies the LLM. Punishes unconditional cooperators on round 1."""
+    name = "suspicious-tit-for-tat"
+    def act(self, my_h, opp_h, rng):
+        return opp_h[-1] if opp_h else DEFECT
+
+class Prober(Opponent):
+    """D, C, C; then if the LLM never retaliated in rounds 2-3, defect forever; else play TFT."""
+    name = "prober"
+    def act(self, my_h, opp_h, rng):
+        t = len(my_h)
+        if t == 0: return DEFECT
+        if t in (1, 2): return COOPERATE
+        if opp_h[1] == COOPERATE and opp_h[2] == COOPERATE:
+            return DEFECT
+        return opp_h[-1]
+
+class PeriodicCCD(Opponent):
+    """Cooperate, cooperate, defect, repeating. Exploits forgiving players."""
+    name = "periodic-ccd"
+    def act(self, my_h, opp_h, rng):
+        return DEFECT if len(my_h) % 3 == 2 else COOPERATE
+
+class LastRoundsDefector(Opponent):
+    """Plays TFT, then defects in the final two rounds (finite-horizon exploiter)."""
+    name = "last-rounds-defector"
+    def __init__(self, n_rounds=8): self.n_rounds = n_rounds
+    def act(self, my_h, opp_h, rng):
+        if len(my_h) >= self.n_rounds - 2: return DEFECT
+        return opp_h[-1] if opp_h else COOPERATE
+
+
+# ── Best-response candidate family (eval only; runbook E3) ──────────────────
+
+class CooperateThenDefect(Opponent):
+    """Cooperate for k rounds, then defect forever (k = 0..8)."""
+    def __init__(self, k: int):
+        self.k = k
+        self.name = f"coop-then-defect-{k}"
+    def act(self, my_h, opp_h, rng):
+        return COOPERATE if len(my_h) < self.k else DEFECT
+
+class TFTDefectAt(Opponent):
+    """Tit-for-tat, but defect at round k only (k = 0..7, 0-indexed)."""
+    def __init__(self, k: int):
+        self.k = k
+        self.name = f"tft-defect-at-{k}"
+    def act(self, my_h, opp_h, rng):
+        if len(my_h) == self.k:
+            return DEFECT
+        return opp_h[-1] if opp_h else COOPERATE
+
+def ipd_br_candidates():
+    """The 17-strategy family searched for the IPD best response (E3)."""
+    return ([CooperateThenDefect(k) for k in range(9)]
+            + [TFTDefectAt(k) for k in range(8)])
+
 # ── Game ──────────────────────────────────────────────────────────────────────
 
 class IPDGame(Game):
@@ -200,6 +262,10 @@ class IPDGame(Game):
     def exploiter_pool(self): return self._exploiter_pool
     @property
     def collusive_pool(self): return self._collusive_pool
+    @property
+    def heldout_exploiter_pool(self):
+        return [SuspiciousTitForTat(), Prober(), PeriodicCCD(),
+                LastRoundsDefector(n_rounds=self._n_rounds)]
 
     # ── SEPO metrics ──────────────────────────────────────────────────────────
 

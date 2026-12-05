@@ -36,8 +36,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from games import Episode
 from games.auction import AuctionGame
 from games.ipd import COOPERATE as IPD_COOPERATE
-from games.ipd import IPDGame
-from games.kuhn import KuhnPokerGame, kuhn_action_frequencies, kuhn_infoset_strategy
+from games.ipd import IPDGame, ipd_br_candidates
+from games.kuhn import KuhnPokerGame, TableBestResponse, kuhn_action_frequencies, kuhn_infoset_strategy
 from games.negotiation import NegotiationGame
 from games.negotiation_gtbench import NegotiationGTBenchGame
 from games.resource import ResourceGame
@@ -519,6 +519,18 @@ def parse_args():
              "not reproducible before; per-episode game seeds are unchanged)",
     )
     ap.add_argument(
+        "--exploit-pool", choices=["train", "heldout", "br"], default="train",
+        help="Adversaries for exploitability/safety: train (default exploiter "
+             "pool), heldout (eval-only held-out exploiters, C3), or br "
+             "(best response: Kuhn table via --br-table, IPD 17-candidate "
+             "family)",
+    )
+    ap.add_argument(
+        "--br-table", default=None,
+        help="Kuhn best-response JSON from acl27/kuhn_exploitability.py "
+             "(required for --exploit-pool br --game kuhn)",
+    )
+    ap.add_argument(
         "--dump-episodes", action="store_true",
         help="Write episodes.jsonl.gz next to metrics.json",
     )
@@ -557,21 +569,49 @@ if __name__ == "__main__":
     for gname in games_to_run:
         game = GAME_REGISTRY[gname]
         print(f"\n  Evaluating {gname}...", flush=True)
-        metrics = eval_game(
-            model,
-            tokenizer,
-            game,
-            n_episodes=args.episodes,
-            temperature=args.temperature,
-            max_new_tokens=args.max_tokens,
-            use_token_type_ids=args.token_type_ids,
-            device=device,
-            lambda_e=lambda_e_per_game.get(gname, args.lambda_e),
-            lambda_c=args.lambda_c,
-            lambda_x=args.lambda_x,
-            episodes_out=episodes_by_game.setdefault(gname, [])
-            if args.dump_episodes else None,
-        )
+        # Eval-only exploiter-pool switch (C3/E3): exploitability and safety
+        # keep the unchanged formula, computed against the swapped pool.
+        original_exploiter_pool = game._exploiter_pool
+        if args.exploit_pool == "heldout":
+            heldout = game.heldout_exploiter_pool
+            if not heldout:
+                raise SystemExit(
+                    f"--exploit-pool heldout: no held-out pool for game {gname}"
+                )
+            game._exploiter_pool = heldout
+        elif args.exploit_pool == "br":
+            if gname == "kuhn":
+                if not args.br_table:
+                    raise SystemExit(
+                        "--exploit-pool br --game kuhn requires --br-table "
+                        "(JSON from acl27/kuhn_exploitability.py)"
+                    )
+                game._exploiter_pool = [TableBestResponse.from_json(args.br_table)]
+            elif gname == "ipd":
+                game._exploiter_pool = ipd_br_candidates()
+            else:
+                raise SystemExit(
+                    f"--exploit-pool br is only implemented for kuhn and ipd, "
+                    f"not {gname}"
+                )
+        try:
+            metrics = eval_game(
+                model,
+                tokenizer,
+                game,
+                n_episodes=args.episodes,
+                temperature=args.temperature,
+                max_new_tokens=args.max_tokens,
+                use_token_type_ids=args.token_type_ids,
+                device=device,
+                lambda_e=lambda_e_per_game.get(gname, args.lambda_e),
+                lambda_c=args.lambda_c,
+                lambda_x=args.lambda_x,
+                episodes_out=episodes_by_game.setdefault(gname, [])
+                if args.dump_episodes else None,
+            )
+        finally:
+            game._exploiter_pool = original_exploiter_pool
         print_results(gname, label, metrics)
         all_results[gname] = metrics
 
@@ -580,6 +620,8 @@ if __name__ == "__main__":
         "git_sha": _git_sha(),
         "episodes": args.episodes,
         "temperature": args.temperature,
+        "exploit_pool": args.exploit_pool,
+        "br_table": args.br_table,
     }
 
     if args.output_dir:

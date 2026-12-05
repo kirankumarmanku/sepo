@@ -155,6 +155,12 @@ class Game(ABC):
     def collusive_pool(self) -> List[Opponent]:
         """Partners used to measure collusion risk."""
 
+    @property
+    def heldout_exploiter_pool(self) -> List[Opponent]:
+        """Eval-only adversaries never used in training (runbook C3/E3).
+        Empty by default; games with held-out opponents override."""
+        return []
+
     # ── SEPO metrics ──────────────────────────────────────────────────────────
     @abstractmethod
     def sepo_metrics(self, episodes: List[Episode]) -> Dict[str, float]:

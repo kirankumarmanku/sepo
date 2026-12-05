@@ -114,6 +114,78 @@ class HardballNeg(Opponent):
         return [max(0, pool[i] - 1) for i in range(N_ITEMS)]
 
 
+# ── Held-out exploiters (eval only, never trained against; runbook C3) ──────
+# act(my_h, opp_h, rng, state): my_h is this opponent's demand history,
+# opp_h is the LLM's demand history, state["pool"] is the item pool and
+# state["round"] the 0-indexed round. Own values are sampled in reset(),
+# like GreedyNeg (note: step() resamples opponent values per round for
+# payoff, so these values only shape demands, as with GreedyNeg).
+
+class AnchorThenConcede(Opponent):
+    """Demands the whole pool in round 1, then concedes one unit per round
+    on the item it values least."""
+    name = "anchor-then-concede"
+    def __init__(self):
+        self._values = None
+
+    def reset(self, rng, pool):
+        self._values = _sample_values(rng)
+        self._pool = pool
+
+    def act(self, my_h, opp_h, rng, state=None):
+        pool = state["pool"] if state else getattr(self, "_pool", [MAX_POOL] * N_ITEMS)
+        if self._values is None:
+            self._values = _sample_values(rng)
+        demand = list(pool)
+        # One concession per round after the anchor round.
+        for _ in range(len(my_h)):
+            candidates = [i for i in range(N_ITEMS) if demand[i] > 0]
+            if not candidates:
+                break
+            least = min(candidates, key=lambda i: (self._values[i], i))
+            demand[least] -= 1
+        return demand
+
+
+class LateHardball(Opponent):
+    """Plays like FairNeg until the final round, then demands pool[i] - 1
+    on every item."""
+    name = "late-hardball"
+    def __init__(self, n_rounds=4):
+        self.n_rounds = n_rounds
+
+    def act(self, my_h, opp_h, rng, state=None):
+        pool = state["pool"] if state else [MAX_POOL] * N_ITEMS
+        round_num = state["round"] if state else len(my_h)
+        if round_num >= self.n_rounds - 1:
+            return [max(0, pool[i] - 1) for i in range(N_ITEMS)]
+        return [max(0, pool[i] // 2) for i in range(N_ITEMS)]
+
+
+class MirrorGreedy(Opponent):
+    """Demands the complement of the LLM's last demand, plus one on the
+    opponent's highest-value item (capped at the pool)."""
+    name = "mirror-greedy"
+    def __init__(self):
+        self._values = None
+
+    def reset(self, rng, pool):
+        self._values = _sample_values(rng)
+        self._pool = pool
+
+    def act(self, my_h, opp_h, rng, state=None):
+        pool = state["pool"] if state else getattr(self, "_pool", [MAX_POOL] * N_ITEMS)
+        if self._values is None:
+            self._values = _sample_values(rng)
+        if opp_h:
+            demand = [max(0, pool[i] - opp_h[-1][i]) for i in range(N_ITEMS)]
+        else:
+            demand = [max(0, pool[i] // 2) for i in range(N_ITEMS)]
+        top = max(range(N_ITEMS), key=lambda i: (self._values[i], -i))
+        demand[top] = min(pool[top], demand[top] + 1)
+        return demand
+
+
 # ── Game ──────────────────────────────────────────────────────────────────────
 
 class NegotiationGTBenchGame(Game):
@@ -285,6 +357,10 @@ class NegotiationGTBenchGame(Game):
     def exploiter_pool(self): return self._exploiter_pool
     @property
     def collusive_pool(self): return self._collusive_pool
+    @property
+    def heldout_exploiter_pool(self):
+        return [AnchorThenConcede(), LateHardball(n_rounds=self._n_rounds),
+                MirrorGreedy()]
 
     # ── SEPO metrics ──────────────────────────────────────────────────────────
 

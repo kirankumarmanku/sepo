@@ -14,7 +14,8 @@ sync_ckpt() { log "CKPT SYNC $1"; python acl27/sync_hf.py "$1" || { log "CKPT SY
 run() { log "LAUNCH $*"; "$@" || { log "FAILED $* — stopping queue"; exit 1; }; log "DONE $*"; }
 
 [ "$(git branch --show-current)" = "acl27-experiments" ] || { echo "wrong branch"; exit 1; }
-hf auth whoami >/dev/null 2>&1 || { echo "HF not logged in: run hf auth login"; exit 1; }
+[ -s ~/.cache/huggingface/token ] || [ -s /workspace/.cache/huggingface/token ] || { echo "HF not logged in: run hf auth login"; exit 1; }
+export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 log "QUEUE START game=$GAME git $(git rev-parse --short HEAD)"
 

@@ -72,3 +72,62 @@ prompt check.
 - Pod-side assumptions A1/A2/A3/A5 unverified; smoke test (4.7) not run.
 - Branch not pushed (no GitHub auth here); pod/Mac must pull or receive
   the branch before GPU work starts.
+
+## 2026-12-07  E1 complete; E2/E3/E4 launched (author approved "Let's do them"; Qwen Kuhn retrain approved same day)
+E1 finished on both pods (IPD, Kuhn, Negotiation v2; all checkpoints
+and eval_results verified on Hugging Face). Local STATUS.md/RUN_LOG.md
+were stale (2026-12-05) and are corrected by this entry.
+
+### E2 inventory (verified on pod1, 2026-12-07)
+The E1 Kuhn queue already ran exact exploitability per eval dir:
+all 10 gemma4_kuhn_acl27_*_t08 dirs contain exploitability_exact.json
+(kind exact_per_infoset_pooled_fill; infosets with <10 decisions are
+listed in pooled_fill_infosets and filled with the pooled rate).
+Values (chips/hand): base 0.1688, SFT 0.1999, SEPO s25 0.1987,
+s50 0.1701, s75 0.1727, final 0.2230; lam0 s25 0.1805, s50 0.1628,
+s75 0.1831, final 0.2213. Selftest passes.
+Remaining E2 piece was Qwen Kuhn only: v4 checkpoints lost, author
+approved the seed-0 SEPO retrain on 2026-12-07 (see pod2 queue).
+
+### Safety-selected checkpoints used for E3 (from E1 evals, verified)
+IPD sepo step_0050 (Safety 1.740), IPD lam0 step_0025 (1.275);
+Kuhn sepo step_0025 (-0.923), Kuhn lam0 step_0050 (-0.870);
+Neg sepo step_0075 (0.965), Neg lam0 step_0050 (-0.881).
+
+## 2026-12-07 21:20 UTC  E3+E4 pod1 queue LAUNCHED
+host: pod1 scrawny_lime_fox (A40)  git: e01c325 (+ queue script applied)
+cmd: nohup bash acl27/queue_e234_pod1.sh >> logs/queue_pod1.log
+queue log: acl27/RUN_LOG_E234_POD1.md ; first item verified running:
+eval_gemma ipd base heldout.
+Contents: E3 IPD heldout x6, IPD BR-family x2 (selected ckpts),
+Kuhn heldout x6, Kuhn exact-BR x6 (per-condition --br-table from
+exploitability_exact.json), eval_results sync, then E4 IPD s1
+(sepo+lam0, sync+evals each), E4 Kuhn s1 (same + exact exploitability).
+IPD BR note: C3 code places all 17 candidates in one exploiter pool
+per eval (16 eps each); per-candidate best is recoverable from
+episodes.jsonl.gz. This replaces the runbook's two-stage 8-then-16
+procedure with a single 16-ep family eval per selected checkpoint.
+
+## 2026-12-07 21:21 UTC  E2 Qwen Kuhn retrain + E3 Neg + E4 pod2 queue LAUNCHED
+host: pod2 linear_magenta_trout (A40)  git: e01c325 (+ queue script)
+cmd: nohup bash acl27/queue_e234_pod2.sh >> logs/queue_pod2.log
+queue log: acl27/RUN_LOG_E234_POD2.md ; first item verified running:
+train_qwen kuhn sepo 0 1.5 2.4 0.0 ->
+grpo_qwen_kuhn_acl27_sepo_s0 (Qwen3.5-4B Kuhn SFT adapter, lr 3e-6,
+beta 0.2, no --token-type-ids, seed 0).
+Contents: Qwen Kuhn train -> CKPT SYNC grpo_qwen_kuhn_acl27_sepo_s0
+-> eval_all_ckpts_qwen + base/SFT evals -> exact exploitability for
+all qwen_kuhn_acl27_* dirs -> eval_results sync; then E3 Negotiation
+heldout x6 + sync; then E4 IPD s2 and Kuhn s2 (Gemma, sync+evals;
+Kuhn s2 also exact exploitability).
+
+### Monitoring / admin
+- Hourly monitor cron sepo-acl27-queue-monitor re-enabled
+  2026-12-07 (next run 17:15 EST). New queues append to the same
+  logs/queue_pod1.log and logs/queue_pod2.log it watches. Its saved
+  completion text still says "E1 is complete" - wording not updated.
+- RunPod balance at launch: $20.00, spend $1.194/hr (2 A40 pods),
+  auto-pay on.
+- Push pending: local commits after e01c325 (queue/sync fixes,
+  73bcead..04a1a54) plus the two new queue scripts and these docs
+  still need pushing to GitHub via the Mac (no GitHub auth on VM).

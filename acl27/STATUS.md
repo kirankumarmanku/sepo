@@ -1,11 +1,31 @@
-# SEPO ACL 2027 rerun — status (2026-12-05)
+# SEPO ACL 2027 rerun — status (2026-12-07)
 
 - Code: C1–C5 done on acl27-experiments (base 4ec4d62), CPU tests pass
   (kuhn selftest, test_heldout, C5 default dry-runs, py_compile).
-  C6 not started (conditional). Branch NOT pushed (no GitHub auth here).
-- E1–E11: not started. No GPU work done; smoke test (runbook 4.7) pending.
-- Blockers: v4 checkpoints not located (no grpo_* dirs locally, RunPod
-  balance reported low); pod assumptions A1/A2/A3/A5 unverified.
-- Verified from code: A4 token-type-ids is Gemma-only in docs/commands.md;
-  A6 confirmed — paper says both 16 and 20 episodes per opponent (keep 16).
-- GPU hours used: 0.
+  C6 not started (conditional).
+- E1: COMPLETE (2026-12-07). IPD, Kuhn, Negotiation v2 lam0 + SEPO s0
+  retrains done; all checkpoints and eval_results verified on private
+  Hugging Face repos (incl. kirankumarmanku/sepo-acl27-eval-results).
+- E2: Gemma Kuhn exact exploitability DONE (all 10 acl27 eval dirs
+  have exploitability_exact.json). Qwen Kuhn: v4 checkpoints lost;
+  author approved seed-0 retrain 2026-12-07 — RUNNING on pod2
+  (grpo_qwen_kuhn_acl27_sepo_s0), evals + exact exploitability queued
+  behind it in the same queue script.
+- E3: RUNNING. Pod1: IPD heldout x6, IPD BR-family x2, Kuhn heldout
+  x6, Kuhn exact-BR x6. Pod2 (after Qwen): Negotiation heldout x6.
+  Safety-selected ckpts — IPD sepo s50 / lam0 s25; Kuhn sepo s25 /
+  lam0 s50; Neg sepo s75 / lam0 s50.
+- E4: QUEUED behind E3 on both pods. Pod1: IPD s1, Kuhn s1.
+  Pod2: IPD s2, Kuhn s2 (sepo+lam0 each, sync + evals per run).
+- Queues: pod1 acl27/queue_e234_pod1.sh (log logs/queue_pod1.log,
+  detail acl27/RUN_LOG_E234_POD1.md); pod2 acl27/queue_e234_pod2.sh
+  (log logs/queue_pod2.log, detail acl27/RUN_LOG_E234_POD2.md).
+  Launched 2026-12-07 21:20/21:21 UTC, both verified alive.
+- Monitor: hourly cron sepo-acl27-queue-monitor re-enabled
+  2026-12-07 (its completion wording still says "E1").
+- E5–E11: not started (E5+ not approved).
+- Blockers: none. RunPod balance $20.00 at launch, $1.194/hr,
+  auto-pay on.
+- Push pending: local commits after e01c325 plus new queue scripts
+  and docs need pushing via the Mac (no GitHub auth on this VM).
+  Pods run git e01c325 with the later fixes applied as patches.

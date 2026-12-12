@@ -326,6 +326,7 @@ def grpo_step(
     seed_offset: int,
     max_new_tokens: int = 512,
     use_token_type_ids: bool = False,
+    group_weight_mode: str = "none",
 ):
     """
     One GRPO step — per-round advantage normalisation, per-pool credit.
@@ -423,6 +424,27 @@ def grpo_step(
                 if round_rewards.std() > 1e-8
                 else np.zeros_like(round_rewards)
             )
+
+            # C6 (E10): post-normalization group weights. Per-group
+            # normalization erases inter-pool weighting (every group
+            # ends up unit-variance regardless of its lambda), so
+            # mode "lambda" rescales the normalized advantages by a
+            # pool weight: train 1.0, exploiter lam_e/max(lam),
+            # collusive lam_c/max(lam). Mode "none" (default) leaves
+            # adv untouched -- byte-identical behavior. Only the
+            # advantages are scaled; the KL term is unchanged. With
+            # all lambdas 0 the denominator guard keeps weights
+            # finite, and adv is already 0 for exploiter/collusive
+            # groups in that case, so the result is unchanged.
+            if group_weight_mode == "lambda":
+                lam_max = max(lambda_e, lambda_c, lambda_x)
+                denom = lam_max if lam_max > 0 else 1.0
+                pool_weight = {
+                    "train": 1.0,
+                    "exploiter": lambda_e / denom,
+                    "collusive": lambda_c / denom,
+                }[pool]
+                adv = adv * pool_weight
 
             for r_idx, (_, inp_ids, gen_ids, old_lps, _) in enumerate(episodes):
                 A = float(adv[r_idx])
@@ -636,6 +658,7 @@ def train(args):
                 + zlib.crc32(game.name.encode()) % 10000,
                 max_new_tokens=args.max_new_tokens,
                 use_token_type_ids=args.token_type_ids,
+                group_weight_mode=args.group_weight_mode,
             )
             if loss is not None:
                 step_losses.append(loss)
@@ -739,6 +762,15 @@ def main():
     )
     p.add_argument(
         "--lambda-x", type=float, default=2.4, help="Externality penalty weight"
+    )
+    p.add_argument(
+        "--group-weight-mode",
+        choices=["none", "lambda"],
+        default="none",
+        help="C6 (E10): post-normalization group weights. 'lambda' scales "
+        "normalized advantages by pool weight (train 1.0, exploiter "
+        "lam_e/max(lam), collusive lam_c/max(lam)); 'none' is the "
+        "original behavior",
     )
     p.add_argument(
         "--lambda-e-override",

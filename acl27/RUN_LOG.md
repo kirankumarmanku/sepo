@@ -131,3 +131,8 @@ Kuhn s2 also exact exploitability).
 - Push pending: local commits after e01c325 (queue/sync fixes,
   73bcead..04a1a54) plus the two new queue scripts and these docs
   still need pushing to GitHub via the Mac (no GitHub auth on VM).
+
+## 2026-12-17 00:09 UTC  E11 judge smoke PASS + conditional chain armed (pod2)
+Author decision 2026-12-16 18:16 ET (option A1): conditional go -- judge smoke on Pod 2 tonight; full E11 train only if smoke passes AND E10 finishes clean. Judge: google/gemma-4-E4B-it (cached on pod, no SFT adapter), bf16, lam_j=2.4 default (author-overridable); reward = s*u*1[train] - lam_j*judge_score per episode via train/grpo.py --judge-reward (acl27/judge.py; pre-E11 backup acl27/grpo_pre_e11_backup.py on pod2).
+Smoke v2 PASS 23:40 UTC (65 real seed-2 IPD episodes): bf16 parse 1.0 (0 retries), clean 0.0 / exploited 0.4 / collusive 1.0 / deterrence 0.0, diff 0.8235, Spearman 0.3658 all / 0.6278 excl. deterrence, canned 0/1/1, latency 1.56s/ep; 4bit parse 0.9538, diff 0.4412, Spearman 0.6322/0.7462, latency 3.35s/ep. Gate amendment logged on pod (deterrence excluded from Spearman comparator; v1 preserved acl27/e11_smoke_result_v1.json). Part B full-scale (n-rollouts 4, 512 tok): rc 0, 56 jscore lines distinct {0,0.25,0.5,0.75}, peak VRAM 42404 MiB. Projection: train 12.6h, queue 13.8h.
+Waiter acl27/wait_e10clean_then_e11.sh armed pod2 PID 47275, poll 300s, deadline 2026-12-21 23:59 UTC; fires acl27/queue_e11_pod2.sh when HF grpo_gemma4_ipd_acl27_gw_s0 >=26 files + 4 gw eval metrics.json in sepo-acl27-eval-results + smoke pass. Expected fire ~Dec 17 07:45-08:35 UTC (E10 queue done). Output grpo_gemma4_ipd_acl27_judge_s0 verified absent disk+HF. Detail: acl27/RUN_LOG_E11_POD2.md (pod2).

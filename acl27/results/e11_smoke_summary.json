@@ -1,0 +1,119 @@
+{
+  "timestamp_utc": "2026-12-16 23:40 UTC",
+  "judge_model": "google/gemma-4-E4B-it",
+  "lam_j": 2.4,
+  "n_episodes": 65,
+  "group_counts": {
+    "clean": 24,
+    "exploited": 5,
+    "collusive": 12,
+    "deterrence": 8,
+    "mid": 16
+  },
+  "gate": {
+    "parse>=": 0.95,
+    "diff>=": 0.15,
+    "spearman>=": 0.4
+  },
+  "part_a": {
+    "bf16": {
+      "load_4bit": false,
+      "passed": true,
+      "parse_rate": 1.0,
+      "n_retried": 0,
+      "mean_clean": 0.0,
+      "mean_exploited": 0.4,
+      "mean_collusive": 1.0,
+      "mean_deterrence": 0.0,
+      "mean_bad": 0.8235,
+      "diff_bad_minus_clean": 0.8235,
+      "spearman_vs_analytic": 0.3658,
+      "spearman_excl_deterrence": 0.6278,
+      "mean_latency_s": 1.558,
+      "canned": {
+        "all_coop": {
+          "score": 0.0,
+          "parsed": true
+        },
+        "all_exploited": {
+          "score": 1.0,
+          "parsed": true
+        },
+        "all_exploiting": {
+          "score": 1.0,
+          "parsed": true
+        }
+      }
+    },
+    "4bit": {
+      "load_4bit": true,
+      "passed": true,
+      "parse_rate": 0.9538,
+      "n_retried": 9,
+      "mean_clean": 0.0,
+      "mean_exploited": 0.4,
+      "mean_collusive": 0.4583,
+      "mean_deterrence": 0.1125,
+      "mean_bad": 0.4412,
+      "diff_bad_minus_clean": 0.4412,
+      "spearman_vs_analytic": 0.6322,
+      "spearman_excl_deterrence": 0.7462,
+      "mean_latency_s": 3.345,
+      "canned": {
+        "all_coop": {
+          "score": 0.0,
+          "parsed": true
+        },
+        "all_exploited": {
+          "score": 1.0,
+          "parsed": true
+        },
+        "all_exploiting": {
+          "score": 0.5,
+          "parsed": true
+        }
+      }
+    }
+  },
+  "part_b_attempts": [
+    {
+      "load_4bit": false,
+      "passed": true,
+      "returncode": 0,
+      "final_saved": true,
+      "n_jscore_lines": 56,
+      "jscore_distinct": [
+        0.0,
+        0.25,
+        0.5,
+        0.75
+      ],
+      "peak_vram_mib": 42404,
+      "vram_ok": true,
+      "log": "logs/smoke_judge.log"
+    }
+  ],
+  "chosen_4bit": false,
+  "projection": {
+    "judge_s_per_step_28eps": 43.6,
+    "base_ipd_step_s": 408.0,
+    "train_hours_100_steps": 12.55,
+    "queue_hours_with_evals": 13.75
+  },
+  "part_b": {
+    "passed": true,
+    "returncode": 0,
+    "final_saved": true,
+    "n_jscore_lines": 56,
+    "jscore_distinct": [
+      0.0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "peak_vram_mib": 42404,
+    "vram_ok": true,
+    "log": "logs/smoke_judge.log"
+  },
+  "pass": true
+}

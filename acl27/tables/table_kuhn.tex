@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Arm & Selected & Mean $\pm$ SE & Best ckpt \\
+\midrule
+\textbf{SEPO} ($n{=}3$) & 0.158 $\pm$ 0.021 & 0.158 & 0.130 \\
+$\lambda{=}0$ ($n{=}3$) & 0.164 $\pm$ 0.020 & 0.164 & 0.126 \\
+Base & 0.169 & -- & -- \\
+SFT & 0.200 & -- & -- \\
+Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 0.129 & -- & 0.088 \\
+Rebal.\ SFT alone & 0.120 & -- & -- \\
+Prompt (base / SFT) & 0.196 / 0.201 & -- & -- \\
+Qwen SEPO ($n{=}1$) & 0.624 & -- & 0.624 \\
+\bottomrule
+\end{tabular}
+\caption{Kuhn poker exact per-information-set exploitability (chips/hand; lower is better; 0 is Nash). ``Selected is the exact value at each seeds Safety-selected checkpoint; ``Best ckpt is the minimum over checkpoints and is not the selection-rule number. The in-pool exploitability metric is 0.000 for every Gemma condition and is uninformative, so exact exploitability is the Kuhn metric of record. SEPO does not measurably improve on $\lambda{=}0$ or the base model; data rebalancing gives the best Safety-selected value (0.129 at step 50; its 0.088 at step 25 is not the selected checkpoint).}
+\label{tab:kuhn}
+\end{table}

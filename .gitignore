@@ -30,6 +30,8 @@ sft_qwen_*/
 grpo_gemma4_*/
 grpo_qwen_*/
 results/
+!acl27/results/
+!acl27/results/**
 results_gemma4/
 sepo_sft_data/
 sepo_sft_neg_gtbench/

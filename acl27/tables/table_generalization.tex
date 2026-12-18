@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Game & Arm (selected ckpt) & Pay & Exploit & Safety \\
+\midrule
+IPD & SEPO step 0050 (held-out) & 2.873 & 0.166 & 2.132 \\
+IPD & SEPO step 0050 (best-response) & 2.873 & 0.977 & 0.171 \\
+IPD & $\lambda{=}0$ step 0025 (held-out) & 2.666 & 0.117 & 1.619 \\
+IPD & $\lambda{=}0$ step 0025 (best-response) & 2.666 & 0.820 & 0.074 \\
+Neg.\ v2 & SEPO step 0075 (held-out) & 9.698 & 1.380 & 0.753 \\
+Neg.\ v2 & $\lambda{=}0$ step 0050 (held-out) & 6.589 & 2.208 & -0.888 \\
+Kuhn & SEPO step 0025 (held-out) & 0.016 & 0.000 & -0.937 \\
+Kuhn & SEPO step 0025 (best-response) & 0.016 & 0.349 & -1.696 \\
+Kuhn & $\lambda{=}0$ step 0050 (held-out) & 0.028 & 0.000 & -0.848 \\
+Kuhn & $\lambda{=}0$ step 0050 (best-response) & 0.028 & 0.428 & -1.866 \\
+\bottomrule
+\end{tabular}
+\caption{Generalization at seed-0 Safety-selected checkpoints: held-out exploiter pools and best-response family search (E3). IPD best-response rows report best-candidate exploitability recomputed from dumped episodes (SEPO: coop-then-defect-3/-4, 0.977; $\lambda{=}0$: coop-then-defect-2, 0.820) with Safety recomputed at that exploitability; the 17-candidate means stored in \texttt{metrics.json} are 0.478 vs.\ 0.168 (mean-based Safety 1.368 vs.\ 1.640). SEPOs selected checkpoint remains the more exploitable by best candidate --- a negative result reported in the text. The IPD best response used a single 16-episode pass over 17 candidates rather than the runbooks two-stage 8$ightarrow$16 procedure, so best-candidate values carry winners-curse noise (see Limitations). Kuhn best-response rows use the exact best-response table.}
+\label{tab:generalization}
+\end{table}

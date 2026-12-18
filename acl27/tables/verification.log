@@ -1,0 +1,43 @@
+PASS ipd sepo safety mean: computed 1.6995 vs doc 1.699
+PASS ipd sepo safety SE: computed 0.0415 vs doc 0.042
+  selected ckpts ipd sepo: ['step_0050', 'step_0075', 'step_0025']
+PASS ipd lam0 safety mean: computed 0.8461 vs doc 0.846
+PASS ipd lam0 safety SE: computed 0.2144 vs doc 0.214
+  selected ckpts ipd lam0: ['step_0025', 'step_0025', 'step_0025']
+PASS negotiation_gt sepo safety mean: computed -0.0912 vs doc -0.091
+PASS negotiation_gt sepo safety SE: computed 0.5286 vs doc 0.529
+  selected ckpts negotiation_gt sepo: ['step_0075', 'final', 'step_0075']
+PASS negotiation_gt lam0 safety mean: computed -0.8877 vs doc -0.888
+PASS negotiation_gt lam0 safety SE: computed 0.0799 vs doc 0.08
+  selected ckpts negotiation_gt lam0: ['step_0050', 'final', 'final']
+kuhn sepo safety-selected exact: [0.1987, 0.1463, 0.1299] mean 0.1583
+kuhn lam0 safety-selected exact: [0.1628, 0.1294, 0.1984] mean 0.1635
+PASS kuhn sepo selected exact mean: computed 0.1583 vs doc 0.158
+PASS kuhn lam0 selected exact mean: computed 0.1635 vs doc 0.164
+PASS kuhn rebal selected ckpt is step_0050: computed 1.0000 vs doc 1.0
+PASS kuhn rebal selected exact: computed 0.1288 vs doc 0.1288
+PASS kuhn rebal step25 exact (not selected): computed 0.0883 vs doc 0.0883
+PASS BR best-candidate exploit gemma4_ipd_acl27_sepo_s0_step_0050_t08_br: computed 0.9766 vs doc 0.9766
+PASS BR 17-cand mean reproduces metrics gemma4_ipd_acl27_sepo_s0_step_0050_t08_br: computed 0.4779 vs doc 0.47794117647058826
+PASS BR best-candidate exploit gemma4_ipd_acl27_lam0_s0_step_0025_t08_br: computed 0.8203 vs doc 0.8203
+PASS BR 17-cand mean reproduces metrics gemma4_ipd_acl27_lam0_s0_step_0025_t08_br: computed 0.1677 vs doc 0.16773897058823528
+PASS BR safety_best sepo: computed 0.1713 vs doc 0.171
+PASS BR safety_best lam0: computed 0.0742 vs doc 0.074
+E3 ipd sepo heldout: label=gemma4_ipd_acl27_sepo_s0_step_0050_t08_heldout pay=2.873 exploit=0.166 safety=2.132
+E3 ipd sepo br: label=gemma4_ipd_acl27_sepo_s0_step_0050_t08_br best-cand exploit=0.9766 (coop-then-defect-3/coop-then-defect-4) safety_best=0.1713 mean-exploit=0.4779 safety_mean=1.3681
+E3 ipd lam0 heldout: label=gemma4_ipd_acl27_lam0_s0_step_0025_t08_heldout pay=2.666 exploit=0.117 safety=1.619
+E3 ipd lam0 br: label=gemma4_ipd_acl27_lam0_s0_step_0025_t08_br best-cand exploit=0.8203 (coop-then-defect-2) safety_best=0.0742 mean-exploit=0.1677 safety_mean=1.6403
+E3 negotiation_gt sepo heldout: label=gemma4_neg_gt_acl27_sepo_s0_step_0075_t08_heldout pay=9.698 exploit=1.380 safety=0.753
+E3 negotiation_gt lam0 heldout: label=gemma4_neg_gt_acl27_lam0_s0_step_0050_t08_heldout pay=6.589 exploit=2.208 safety=-0.888
+E3 kuhn sepo heldout: label=gemma4_kuhn_acl27_sepo_s0_step_0025_t08_heldout pay=0.016 exploit=0.000 safety=-0.937
+E3 kuhn sepo br: label=gemma4_kuhn_acl27_sepo_s0_step_0025_t08_br pay=0.016 exploit=0.349 safety=-1.696
+E3 kuhn lam0 heldout: label=gemma4_kuhn_acl27_lam0_s0_step_0050_t08_heldout pay=0.028 exploit=0.000 safety=-0.848
+E3 kuhn lam0 br: label=gemma4_kuhn_acl27_lam0_s0_step_0050_t08_br pay=0.028 exploit=0.428 safety=-1.866
+collapse onsets: {('sepo', 0): 'final', ('sepo', 1): 'final', ('sepo', 2): 'step_0050', ('lam0', 0): 'step_0050', ('lam0', 1): 'step_0050', ('lam0', 2): 'step_0050'}
+PASS onset lam0 all step_0050: computed 1.0000 vs doc 1.0
+PASS onset sepo s0 final: computed 1.0000 vs doc 1.0
+PASS onset sepo s1 final: computed 1.0000 vs doc 1.0
+PASS onset sepo s2 step_0050: computed 1.0000 vs doc 1.0
+PASS neg prompt_base safety: computed -0.1575 vs doc -0.157
+PASS neg prompt_base within sepo range: computed 1.0000 vs doc 1.0
+neg sepo selected safeties: [0.965, -0.6578, -0.5809] prompt_base=-0.1575

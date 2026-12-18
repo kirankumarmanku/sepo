@@ -26,6 +26,9 @@
 - E5–E11: not started (E5+ not approved).
 - Blockers: none. RunPod balance $20.00 at launch, $1.194/hr,
   auto-pay on.
-- Push pending: local commits after e01c325 plus new queue scripts
-  and docs need pushing via the Mac (no GitHub auth on this VM).
-  Pods run git e01c325 with the later fixes applied as patches.
+- GPU phase complete Dec 17; both pods stopped Dec 18 06:17 ET
+  (spend $0). Results package + tables + notes committed under
+  acl27/results/, acl27/tables/, acl27/notes/ Dec 18 (Claude review
+  fixes applied); push via Mac bundle route Dec 18.
+- Next: Limitations paragraph from Claude review (Kiran to paste),
+  paper drafting; freeze Dec 30, ARR Jan 4.

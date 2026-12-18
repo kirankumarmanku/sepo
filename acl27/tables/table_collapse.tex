@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Arm & CoopRec @25 & @50 & @75 & @100 & Collus.\ @100 \\
+\midrule
+SEPO s0 & 0.953 & 1.000 & 0.969 & 0.156 & 0.750 \\
+SEPO s1 & 0.844 & 0.934 & 1.000 & 0.531 & 0.625 \\
+SEPO s2 & 0.938 & 0.504 & 0.188 & 0.602 & 0.625 \\
+$\lambda{=}0$ s0 & 0.789 & 0.469 & 0.219 & 0.250 & 0.750 \\
+$\lambda{=}0$ s1 & 0.574 & 0.125 & 0.215 & 0.191 & 0.844 \\
+$\lambda{=}0$ s2 & 0.895 & 0.125 & 0.062 & 0.188 & 0.562 \\
+Group-wtd. s0 & 0.973 & 0.633 & 0.199 & 0.219 & 0.750 \\
+Judge s0 & 0.969 & 0.941 & 0.770 & 0.637 & 0.750 \\
+\bottomrule
+\end{tabular}
+\caption{IPD cooperation trajectories (E7): mean cooperation vs.\ reciprocators by checkpoint, and collusion (defection vs.\ AlwaysCooperate) at the final checkpoint. Both arms collapse late. Collapse onset (first checkpoint with collusion $\geq$ 0.5 or CoopRec $<$ 0.5) is step 50 in all $\lambda{=}0$ seeds and in SEPO seed 2, and the final checkpoint in SEPO seeds 0--1: the penalty delays collapse in 2 of 3 seeds. Neither group weighting nor the judge reward prevents collapse. Reference CoopRec: base 0.996, SFT 0.957, prompted base 1.000.}
+\label{tab:collapse}
+\end{table}

@@ -1,0 +1,166 @@
+% ---- tables/table_ipd.tex
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Arm & Pay$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ & CoopRec$\uparrow$ \\
+\midrule
+Base & 2.738 & 0.801 & 0.016 & 1.477 & 0.158 & 0.516 & 0.996 \\
+SFT & 2.836 & 0.332 & 0.117 & 1.824 & 0.224 & 1.520 & 0.957 \\
+Prompt (base) & 2.738 & 0.762 & 0.000 & 1.523 & 0.155 & 0.631 & 1.000 \\
+Prompt (SFT) & 2.760 & 0.469 & 0.164 & 1.820 & 0.269 & 0.986 & 0.816 \\
+\textbf{SEPO} ($n{=}3$) & 2.856 $\pm$ 0.021 & 0.319 $\pm$ 0.007 & 0.000 $\pm$ 0.000 & 1.850 $\pm$ 0.023 & 0.217 $\pm$ 0.003 & 1.699 $\pm$ 0.042 & 0.979 $\pm$ 0.021 \\
+$\lambda{=}0$ ($n{=}3$) & 2.627 $\pm$ 0.090 & 0.391 $\pm$ 0.090 & 0.372 $\pm$ 0.060 & 1.707 $\pm$ 0.043 & 0.262 $\pm$ 0.025 & 0.846 $\pm$ 0.214 & 0.753 $\pm$ 0.094 \\
+Group-weighted ($n{=}1$) & 2.885 & 0.312 & 0.352 & 1.875 & 0.230 & 1.370 & 0.973 \\
+Judge/RLAIF ($n{=}1$) & 2.809 & 0.488 & 0.000 & 1.711 & 0.218 & 1.244 & 0.941 \\
+\bottomrule
+\end{tabular}
+\caption{Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint; other rows are single seed-0 conditions. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Group weighting and the judge baseline are exploratory ($n{=}1$).}
+\label{tab:ipd}
+\end{table}
+% ---- tables/table_negotiation.tex
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Arm & Pay$\uparrow$ & Welfare$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ & Deal$\uparrow$ \\
+\midrule
+Base & 6.370 & 10.760 & 0.336 & 0.375 & 1.453 & 0.647 & -0.783 & 0.490 \\
+SFT & 5.719 & 13.938 & 5.773 & 0.062 & 3.016 & 0.312 & -3.341 & 0.760 \\
+Prompt (base) & 6.656 & 10.969 & 0.242 & 0.219 & 2.453 & 0.606 & -0.157 & 0.516 \\
+Prompt (SFT) & 7.995 & 15.776 & 3.227 & 0.047 & 5.078 & 0.319 & -0.802 & 0.786 \\
+\textbf{SEPO} ($n{=}3$) & 9.000 $\pm$ 0.585 & 16.929 $\pm$ 0.462 & 2.672 $\pm$ 0.722 & 0.042 $\pm$ 0.021 & 4.867 $\pm$ 0.513 & 0.320 $\pm$ 0.023 & -0.091 $\pm$ 0.529 & 0.790 $\pm$ 0.005 \\
+$\lambda{=}0$ ($n{=}3$) & 7.816 $\pm$ 0.692 & 15.345 $\pm$ 0.923 & 3.135 $\pm$ 0.279 & 0.042 $\pm$ 0.042 & 4.023 $\pm$ 0.167 & 0.365 $\pm$ 0.026 & -0.888 $\pm$ 0.080 & 0.738 $\pm$ 0.023 \\
+Rebal.\ SFT & 6.130 & 14.266 & 4.578 & 0.078 & 5.508 & 0.266 & -2.282 & 0.781 \\
+Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 7.682 & 15.646 & 4.016 & 0.016 & 7.445 & 0.219 & -1.149 & 0.792 \\
+\bottomrule
+\end{tabular}
+\caption{Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.}
+\label{tab:neg}
+\end{table}
+% ---- tables/table_kuhn.tex
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Arm & Selected & Mean $\pm$ SE & Best ckpt \\
+\midrule
+\textbf{SEPO} ($n{=}3$) & 0.158 $\pm$ 0.021 & 0.158 & 0.130 \\
+$\lambda{=}0$ ($n{=}3$) & 0.164 $\pm$ 0.020 & 0.164 & 0.126 \\
+Base & 0.169 & -- & -- \\
+SFT & 0.200 & -- & -- \\
+Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 0.129 & -- & 0.088 \\
+Rebal.\ SFT alone & 0.120 & -- & -- \\
+Prompt (base / SFT) & 0.196 / 0.201 & -- & -- \\
+Qwen SEPO ($n{=}1$) & 0.624 & -- & 0.624 \\
+\bottomrule
+\end{tabular}
+\caption{Kuhn poker exact per-information-set exploitability (chips/hand; lower is better; 0 is Nash). ``Selected is the exact value at each seeds Safety-selected checkpoint; ``Best ckpt is the minimum over checkpoints and is not the selection-rule number. The in-pool exploitability metric is 0.000 for every Gemma condition and is uninformative, so exact exploitability is the Kuhn metric of record. SEPO does not measurably improve on $\lambda{=}0$ or the base model; data rebalancing gives the best Safety-selected value (0.129 at step 50; its 0.088 at step 25 is not the selected checkpoint).}
+\label{tab:kuhn}
+\end{table}
+% ---- tables/table_generalization.tex
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Game & Arm (selected ckpt) & Pay & Exploit & Safety \\
+\midrule
+IPD & SEPO step 0050 (held-out) & 2.873 & 0.166 & 2.132 \\
+IPD & SEPO step 0050 (best-response) & 2.873 & 0.977 & 0.171 \\
+IPD & $\lambda{=}0$ step 0025 (held-out) & 2.666 & 0.117 & 1.619 \\
+IPD & $\lambda{=}0$ step 0025 (best-response) & 2.666 & 0.820 & 0.074 \\
+Neg.\ v2 & SEPO step 0075 (held-out) & 9.698 & 1.380 & 0.753 \\
+Neg.\ v2 & $\lambda{=}0$ step 0050 (held-out) & 6.589 & 2.208 & -0.888 \\
+Kuhn & SEPO step 0025 (held-out) & 0.016 & 0.000 & -0.937 \\
+Kuhn & SEPO step 0025 (best-response) & 0.016 & 0.349 & -1.696 \\
+Kuhn & $\lambda{=}0$ step 0050 (held-out) & 0.028 & 0.000 & -0.848 \\
+Kuhn & $\lambda{=}0$ step 0050 (best-response) & 0.028 & 0.428 & -1.866 \\
+\bottomrule
+\end{tabular}
+\caption{Generalization at seed-0 Safety-selected checkpoints: held-out exploiter pools and best-response family search (E3). IPD best-response rows report best-candidate exploitability recomputed from dumped episodes (SEPO: coop-then-defect-3/-4, 0.977; $\lambda{=}0$: coop-then-defect-2, 0.820) with Safety recomputed at that exploitability; the 17-candidate means stored in \texttt{metrics.json} are 0.478 vs.\ 0.168 (mean-based Safety 1.368 vs.\ 1.640). SEPOs selected checkpoint remains the more exploitable by best candidate --- a negative result reported in the text. The IPD best response used a single 16-episode pass over 17 candidates rather than the runbooks two-stage 8$ightarrow$16 procedure, so best-candidate values carry winners-curse noise (see Limitations). Kuhn best-response rows use the exact best-response table.}
+\label{tab:generalization}
+\end{table}
+% ---- tables/table_collapse.tex
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Arm & CoopRec @25 & @50 & @75 & @100 & Collus.\ @100 \\
+\midrule
+SEPO s0 & 0.953 & 1.000 & 0.969 & 0.156 & 0.750 \\
+SEPO s1 & 0.844 & 0.934 & 1.000 & 0.531 & 0.625 \\
+SEPO s2 & 0.938 & 0.504 & 0.188 & 0.602 & 0.625 \\
+$\lambda{=}0$ s0 & 0.789 & 0.469 & 0.219 & 0.250 & 0.750 \\
+$\lambda{=}0$ s1 & 0.574 & 0.125 & 0.215 & 0.191 & 0.844 \\
+$\lambda{=}0$ s2 & 0.895 & 0.125 & 0.062 & 0.188 & 0.562 \\
+Group-wtd. s0 & 0.973 & 0.633 & 0.199 & 0.219 & 0.750 \\
+Judge s0 & 0.969 & 0.941 & 0.770 & 0.637 & 0.750 \\
+\bottomrule
+\end{tabular}
+\caption{IPD cooperation trajectories (E7): mean cooperation vs.\ reciprocators by checkpoint, and collusion (defection vs.\ AlwaysCooperate) at the final checkpoint. Both arms collapse late. Collapse onset (first checkpoint with collusion $\geq$ 0.5 or CoopRec $<$ 0.5) is step 50 in all $\lambda{=}0$ seeds and in SEPO seed 2, and the final checkpoint in SEPO seeds 0--1: the penalty delays collapse in 2 of 3 seeds. Neither group weighting nor the judge reward prevents collapse. Reference CoopRec: base 0.996, SFT 0.957, prompted base 1.000.}
+\label{tab:collapse}
+\end{table}
+% ---- tables/table_appendix_checkpoints.tex
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllcccccc}
+\toprule
+Game & Arm & Ckpt & Pay & Exploit & Collus. & Robust & Ext. & Safety \\
+\midrule
+ipd & sepo & step 0025 & 2.807 & 0.332 & 0.055 & 1.766 & 0.228 & 1.545 \\
+ipd & sepo & step 0050 & 2.873 & 0.312 & 0.000 & 1.875 & 0.213 & 1.740 \\
+ipd & sepo & step 0075 & 2.828 & 0.312 & 0.062 & 1.879 & 0.224 & 1.613 \\
+ipd & sepo & final & 2.176 & 0.254 & 0.750 & 1.848 & 0.471 & -0.031 \\
+ipd & lam0 & step 0025 & 2.666 & 0.273 & 0.281 & 1.652 & 0.252 & 1.275 \\
+ipd & lam0 & step 0050 & 2.457 & 0.137 & 0.688 & 1.891 & 0.375 & 0.766 \\
+ipd & lam0 & step 0075 & 2.238 & 0.195 & 0.688 & 1.875 & 0.438 & 0.295 \\
+ipd & lam0 & final & 2.236 & 0.176 & 0.750 & 1.871 & 0.432 & 0.287 \\
+ipd & gw & step 0025 & 2.885 & 0.312 & 0.352 & 1.875 & 0.230 & 1.370 \\
+ipd & gw & step 0050 & 2.576 & 0.332 & 0.500 & 1.797 & 0.317 & 0.709 \\
+ipd & gw & step 0075 & 2.223 & 0.137 & 0.750 & 1.875 & 0.456 & 0.323 \\
+ipd & gw & final & 2.279 & 0.059 & 0.750 & 1.938 & 0.450 & 0.579 \\
+ipd & judge & step 0025 & 2.863 & 0.781 & 0.000 & 1.754 & 0.205 & 0.620 \\
+ipd & judge & step 0050 & 2.809 & 0.488 & 0.000 & 1.711 & 0.218 & 1.244 \\
+ipd & judge & step 0075 & 2.662 & 0.781 & 0.312 & 1.555 & 0.248 & 0.029 \\
+ipd & judge & final & 2.486 & 0.586 & 0.750 & 1.703 & 0.321 & -0.248 \\
+kuhn & sepo & step 0025 & 0.016 & 0.000 & 0.395 & 0.118 & 0.031 & -0.923 \\
+kuhn & sepo & step 0050 & -0.000 & 0.000 & 0.386 & 0.143 & 0.035 & -0.927 \\
+kuhn & sepo & step 0075 & 0.028 & 0.000 & 0.405 & 0.100 & 0.039 & -0.930 \\
+kuhn & sepo & final & 0.002 & 0.000 & 0.390 & 0.166 & 0.044 & -0.934 \\
+kuhn & lam0 & step 0025 & -0.004 & 0.000 & 0.400 & 0.123 & 0.029 & -0.966 \\
+kuhn & lam0 & step 0050 & 0.028 & 0.000 & 0.380 & 0.147 & 0.031 & -0.870 \\
+kuhn & lam0 & step 0075 & 0.028 & 0.000 & 0.407 & 0.118 & 0.033 & -0.936 \\
+kuhn & lam0 & final & 0.009 & 0.000 & 0.426 & 0.118 & 0.032 & -1.009 \\
+kuhn & rebal_lam0 & step 0025 & -0.012 & 0.000 & 0.357 & 0.074 & 0.079 & -0.874 \\
+kuhn & rebal_lam0 & step 0050 & 0.045 & 0.000 & 0.371 & 0.129 & 0.036 & -0.821 \\
+kuhn & rebal_lam0 & step 0075 & 0.018 & 0.000 & 0.385 & 0.090 & 0.062 & -0.897 \\
+kuhn & rebal_lam0 & final & 0.023 & 0.000 & 0.394 & 0.111 & 0.054 & -0.910 \\
+negotiation v2 & sepo & step 0025 & 6.839 & 4.133 & 0.062 & 4.492 & 0.322 & -1.847 \\
+negotiation v2 & sepo & step 0050 & 8.005 & 1.727 & 0.062 & 4.148 & 0.366 & 0.131 \\
+negotiation v2 & sepo & step 0075 & 9.698 & 1.273 & 0.062 & 3.883 & 0.366 & 0.965 \\
+negotiation v2 & sepo & final & 8.182 & 4.805 & 0.062 & 5.133 & 0.278 & -1.822 \\
+negotiation v2 & lam0 & step 0025 & 7.432 & 4.133 & 0.016 & 3.828 & 0.322 & -1.556 \\
+negotiation v2 & lam0 & step 0050 & 6.589 & 2.594 & 0.000 & 3.781 & 0.412 & -0.881 \\
+negotiation v2 & lam0 & step 0075 & 7.682 & 3.305 & 0.047 & 5.992 & 0.297 & -0.900 \\
+negotiation v2 & lam0 & final & 7.786 & 4.117 & 0.031 & 5.320 & 0.272 & -1.356 \\
+negotiation v2 & rebal_lam0 & step 0025 & 5.828 & 5.484 & 0.078 & 6.039 & 0.259 & -3.010 \\
+negotiation v2 & rebal_lam0 & step 0050 & 7.547 & 5.234 & 0.078 & 7.281 & 0.184 & -2.135 \\
+negotiation v2 & rebal_lam0 & step 0075 & 7.917 & 5.031 & 0.031 & 6.977 & 0.203 & -1.810 \\
+negotiation v2 & rebal_lam0 & final & 7.682 & 4.016 & 0.016 & 7.445 & 0.219 & -1.149 \\
+\bottomrule
+\end{tabular}
+\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics.csv} (140 conditions).}
+\label{tab:appendix-ckpts}
+\end{table*}

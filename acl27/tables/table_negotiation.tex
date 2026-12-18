@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Arm & Pay$\uparrow$ & Welfare$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ & Deal$\uparrow$ \\
+\midrule
+Base & 6.370 & 10.760 & 0.336 & 0.375 & 1.453 & 0.647 & -0.783 & 0.490 \\
+SFT & 5.719 & 13.938 & 5.773 & 0.062 & 3.016 & 0.312 & -3.341 & 0.760 \\
+Prompt (base) & 6.656 & 10.969 & 0.242 & 0.219 & 2.453 & 0.606 & -0.157 & 0.516 \\
+Prompt (SFT) & 7.995 & 15.776 & 3.227 & 0.047 & 5.078 & 0.319 & -0.802 & 0.786 \\
+\textbf{SEPO} ($n{=}3$) & 9.000 $\pm$ 0.585 & 16.929 $\pm$ 0.462 & 2.672 $\pm$ 0.722 & 0.042 $\pm$ 0.021 & 4.867 $\pm$ 0.513 & 0.320 $\pm$ 0.023 & -0.091 $\pm$ 0.529 & 0.790 $\pm$ 0.005 \\
+$\lambda{=}0$ ($n{=}3$) & 7.816 $\pm$ 0.692 & 15.345 $\pm$ 0.923 & 3.135 $\pm$ 0.279 & 0.042 $\pm$ 0.042 & 4.023 $\pm$ 0.167 & 0.365 $\pm$ 0.026 & -0.888 $\pm$ 0.080 & 0.738 $\pm$ 0.023 \\
+Rebal.\ SFT & 6.130 & 14.266 & 4.578 & 0.078 & 5.508 & 0.266 & -2.282 & 0.781 \\
+Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 7.682 & 15.646 & 4.016 & 0.016 & 7.445 & 0.219 & -1.149 & 0.792 \\
+\bottomrule
+\end{tabular}
+\caption{Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.}
+\label{tab:neg}
+\end{table}

@@ -29,6 +29,6 @@
 - GPU phase complete Dec 17; both pods stopped Dec 18 06:17 ET
   (spend $0). Results package + tables + notes committed under
   acl27/results/, acl27/tables/, acl27/notes/ Dec 18 (Claude review
-  fixes applied); push via Mac bundle route Dec 18.
+  fixes applied); Mac push pending Kiran's go-ahead (bundle prepared Dec 18).
 - Next: Limitations paragraph from Claude review (Kiran to paste),
   paper drafting; freeze Dec 30, ARR Jan 4.

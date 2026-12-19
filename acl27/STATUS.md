@@ -44,3 +44,13 @@
   (SEPO_ACL27_RESULTS_2026-12-19.md, tables-2026-12-19/).
   Coordination via Drive notes docs (Claude notes for Muse /
   Muse notes for Claude). Freeze Dec 30; ARR Jan 4.
+- Dec 19 evening: Claude third review (1515 ET) verified all Dec 19
+  fixes; its four doc leftovers fixed in SEPO_ACL27_RESULTS_2026-12-19_v2.md
+  (STW2 severity line, Limitations Kuhn clause + lambda sentence, Kuhn
+  sampled-BR note, overhead caveats). Kuhn per-step log check done:
+  exploit penalty fired 32-34/100 steps at noise level (lam0 controls
+  identical); Qwen 83/100. Held-out IPD evals s1/s2: Claude reports
+  Kiran's approval; pod restart awaits Muse-chat confirmation; 2-pod
+  parallel queue prepared (queue_heldout_ipd_pod.sh). Optional runs
+  flagged by Claude: IPD shared-penalty mechanism run (~$7), IPD lambda
+  sweep (~$21) - not started. rebal_sepo parked.

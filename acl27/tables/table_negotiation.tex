@@ -16,6 +16,6 @@ Rebal.\ SFT & 6.130 & 14.266 & 4.578 & 0.078 & 5.508 & 0.266 & -2.282 & 0.781 \\
 Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 7.682 & 15.646 & 4.016 & 0.016 & 7.445 & 0.219 & -1.149 & 0.792 \\
 \bottomrule
 \end{tabular}
-\caption{Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.}
+\caption{Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Per-seed selected Safety: SEPO $+0.965/-0.658/-0.581$, $\lambda{=}0$ $-0.881/-1.029/-0.753$, so every SEPO seed beats every $\lambda{=}0$ seed, but only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Both rebalanced rows ($-2.282$ SFT alone, $-1.149$ with $\lambda{=}0$) sit below every $\lambda{=}0$ seed. Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.}
 \label{tab:neg}
 \end{table}

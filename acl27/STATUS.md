@@ -32,3 +32,15 @@
   fixes applied); Mac push pending Kiran's go-ahead (bundle prepared Dec 18).
 - Next: Limitations paragraph from Claude review (Kiran to paste),
   paper drafting; freeze Dec 30, ARR Jan 4.
+- Dec 19: second Claude review (2026-12-18 0827 ET) fixes applied:
+  BR within-noise wording (gap 0.156 < combined SE ~0.17), Kuhn
+  rebal 0.129 ties (no "best"), tables regenerated (escaping fix,
+  fixed-step IPD rows, per-seed values; 65 checks PASS), CoopRec
+  definition corrected (TitForTat+GrimTrigger), collapse notes
+  rewritten (per-seed severity; no mitigation at final; selection
+  fixed in advance + disclosure). Compute overhead measured from HF
+  sync timestamps: SEPO adds no measurable overhead vs lam0; judge
+  arm +16%. New versions in Drive Sepo rerun/sepo-results
+  (SEPO_ACL27_RESULTS_2026-12-19.md, tables-2026-12-19/).
+  Coordination via Drive notes docs (Claude notes for Muse /
+  Muse notes for Claude). Freeze Dec 30; ARR Jan 4.

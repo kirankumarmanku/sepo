@@ -12,10 +12,12 @@ Prompt (base) & 2.738 & 0.762 & 0.000 & 1.523 & 0.155 & 0.631 & 1.000 \\
 Prompt (SFT) & 2.760 & 0.469 & 0.164 & 1.820 & 0.269 & 0.986 & 0.816 \\
 \textbf{SEPO} ($n{=}3$) & 2.856 $\pm$ 0.021 & 0.319 $\pm$ 0.007 & 0.000 $\pm$ 0.000 & 1.850 $\pm$ 0.023 & 0.217 $\pm$ 0.003 & 1.699 $\pm$ 0.042 & 0.979 $\pm$ 0.021 \\
 $\lambda{=}0$ ($n{=}3$) & 2.627 $\pm$ 0.090 & 0.391 $\pm$ 0.090 & 0.372 $\pm$ 0.060 & 1.707 $\pm$ 0.043 & 0.262 $\pm$ 0.025 & 0.846 $\pm$ 0.214 & 0.753 $\pm$ 0.094 \\
+SEPO @25 fixed ($n{=}3$) & 2.792 $\pm$ 0.019 & 0.371 $\pm$ 0.039 & 0.055 $\pm$ 0.032 & 1.797 $\pm$ 0.016 & 0.232 $\pm$ 0.006 & 1.429 $\pm$ 0.153 & 0.911 $\pm$ 0.034 \\
+$\lambda{=}0$ @25 fixed ($n{=}3$) & 2.627 $\pm$ 0.090 & 0.391 $\pm$ 0.090 & 0.372 $\pm$ 0.060 & 1.707 $\pm$ 0.043 & 0.262 $\pm$ 0.025 & 0.846 $\pm$ 0.214 & 0.753 $\pm$ 0.094 \\
 Group-weighted ($n{=}1$) & 2.885 & 0.312 & 0.352 & 1.875 & 0.230 & 1.370 & 0.973 \\
 Judge/RLAIF ($n{=}1$) & 2.809 & 0.488 & 0.000 & 1.711 & 0.218 & 1.244 & 0.941 \\
 \bottomrule
 \end{tabular}
-\caption{Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint; other rows are single seed-0 conditions. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Group weighting and the judge baseline are exploratory ($n{=}1$).}
+\caption{Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint (SEPO: steps 50/75/25; $\lambda{=}0$: step 25 in all seeds); other rows are single seed-0 conditions. The @25 rows compare both arms at the fixed step-25 checkpoint with no selection: Safety $1.429 \pm 0.153$ vs.\ $0.846 \pm 0.214$, collusion 0.055 vs.\ 0.372, lower in every seed. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Each cell is one 16-episode evaluation at temperature 0.8. Group weighting and the judge baseline are exploratory ($n{=}1$).}
 \label{tab:ipd}
 \end{table}

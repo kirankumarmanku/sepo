@@ -33,6 +33,8 @@ E3 kuhn sepo heldout: label=gemma4_kuhn_acl27_sepo_s0_step_0025_t08_heldout pay=
 E3 kuhn sepo br: label=gemma4_kuhn_acl27_sepo_s0_step_0025_t08_br pay=0.016 exploit=0.349 safety=-1.696
 E3 kuhn lam0 heldout: label=gemma4_kuhn_acl27_lam0_s0_step_0050_t08_heldout pay=0.028 exploit=0.000 safety=-0.848
 E3 kuhn lam0 br: label=gemma4_kuhn_acl27_lam0_s0_step_0050_t08_br pay=0.028 exploit=0.428 safety=-1.866
+collapse sepo CoopRec means [0.9115, 0.8125, 0.7188, 0.4297] final collusion mean 0.6667
+collapse lam0 CoopRec means [0.7526, 0.2396, 0.1654, 0.2096] final collusion mean 0.7188
 collapse onsets: {('sepo', 0): 'final', ('sepo', 1): 'final', ('sepo', 2): 'step_0050', ('lam0', 0): 'step_0050', ('lam0', 1): 'step_0050', ('lam0', 2): 'step_0050'}
 PASS onset lam0 all step_0050: computed 1.0000 vs doc 1.0
 PASS onset sepo s0 final: computed 1.0000 vs doc 1.0
@@ -41,3 +43,45 @@ PASS onset sepo s2 step_0050: computed 1.0000 vs doc 1.0
 PASS neg prompt_base safety: computed -0.1575 vs doc -0.157
 PASS neg prompt_base within sepo range: computed 1.0000 vs doc 1.0
 neg sepo selected safeties: [0.965, -0.6578, -0.5809] prompt_base=-0.1575
+PASS ipd fixed@25 sepo safety mean: computed 1.4293 vs doc 1.429
+PASS ipd fixed@25 sepo safety SE: computed 0.1528 vs doc 0.153
+PASS ipd fixed@25 sepo collusion mean: computed 0.0547 vs doc 0.055
+PASS ipd fixed@25 lam0 safety mean: computed 0.8461 vs doc 0.846
+PASS ipd fixed@25 lam0 safety SE: computed 0.2144 vs doc 0.214
+PASS ipd fixed@25 lam0 collusion mean: computed 0.3724 vs doc 0.372
+PASS ipd fixed@25 collusion lower every seed: computed 1.0000 vs doc 1.0
+PASS ipd selected steps sepo 50/75/25: computed 1.0000 vs doc 1.0
+PASS ipd selected steps lam0 all 25: computed 1.0000 vs doc 1.0
+PASS kuhn sepo per-seed s0: computed 0.1987 vs doc 0.1987
+PASS kuhn sepo per-seed s1: computed 0.1463 vs doc 0.1463
+PASS kuhn sepo per-seed s2: computed 0.1299 vs doc 0.1299
+PASS kuhn lam0 per-seed s0: computed 0.1628 vs doc 0.1628
+PASS kuhn lam0 per-seed s1: computed 0.1294 vs doc 0.1294
+PASS kuhn lam0 per-seed s2: computed 0.1984 vs doc 0.1984
+PASS kuhn rebal sft alone: computed 0.1199 vs doc 0.1199
+PASS kuhn rebal selected ties lam0 s1 within 0.002: computed 1.0000 vs doc 1.0
+PASS neg every sepo seed beats every lam0 seed: computed 1.0000 vs doc 1.0
+PASS neg rebal rows below every lam0 seed: computed 1.0000 vs doc 1.0
+neg per-seed selected safety sepo=[0.965, -0.658, -0.581] lam0=[-0.881, -1.029, -0.753]
+PASS BR sepo ctd-3 SE: computed 0.0952 vs doc 0.095
+PASS BR sepo ctd-4 SE: computed 0.0775 vs doc 0.078
+PASS BR sepo ctd-5 value: computed 0.9375 vs doc 0.938
+PASS BR lam0 ctd-2 SE: computed 0.1321 vs doc 0.132
+PASS BR gap below combined SE: computed 1.0000 vs doc 1.0
+BR combined SE=0.1628 gap=0.1563
+PASS collapse sepo final CoopRec mean: computed 0.4297 vs doc 0.43
+PASS collapse lam0 final CoopRec mean: computed 0.2096 vs doc 0.21
+PASS collapse sepo s0 lowest final CoopRec: computed 1.0000 vs doc 1.0
+PASS latex table_ipd.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_ipd.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_negotiation.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_negotiation.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_kuhn.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_kuhn.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_generalization.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_generalization.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_collapse.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_collapse.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_appendix_checkpoints.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_appendix_checkpoints.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex generalization arrow intact: computed 1.0000 vs doc 1.0

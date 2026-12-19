@@ -4,10 +4,10 @@
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
-Arm & Selected & Mean $\pm$ SE & Best ckpt \\
+Arm & Selected & Per-seed selected & Best ckpt \\
 \midrule
-\textbf{SEPO} ($n{=}3$) & 0.158 $\pm$ 0.021 & 0.158 & 0.130 \\
-$\lambda{=}0$ ($n{=}3$) & 0.164 $\pm$ 0.020 & 0.164 & 0.126 \\
+\textbf{SEPO} ($n{=}3$) & 0.158 $\pm$ 0.021 & 0.199/0.146/0.130 & 0.130 \\
+$\lambda{=}0$ ($n{=}3$) & 0.164 $\pm$ 0.020 & 0.163/0.129/0.198 & 0.126 \\
 Base & 0.169 & -- & -- \\
 SFT & 0.200 & -- & -- \\
 Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 0.129 & -- & 0.088 \\
@@ -16,6 +16,6 @@ Prompt (base / SFT) & 0.196 / 0.201 & -- & -- \\
 Qwen SEPO ($n{=}1$) & 0.624 & -- & 0.624 \\
 \bottomrule
 \end{tabular}
-\caption{Kuhn poker exact per-information-set exploitability (chips/hand; lower is better; 0 is Nash). ``Selected is the exact value at each seeds Safety-selected checkpoint; ``Best ckpt is the minimum over checkpoints and is not the selection-rule number. The in-pool exploitability metric is 0.000 for every Gemma condition and is uninformative, so exact exploitability is the Kuhn metric of record. SEPO does not measurably improve on $\lambda{=}0$ or the base model; data rebalancing gives the best Safety-selected value (0.129 at step 50; its 0.088 at step 25 is not the selected checkpoint).}
+\caption{Kuhn poker exact per-information-set exploitability (chips/hand; lower is better; 0 is Nash). ``Selected'' is the exact value at each seed's Safety-selected checkpoint (mean $\pm$ SE over seeds 0--2, with per-seed values alongside); ``Best ckpt'' is the minimum over checkpoints and is not the selection-rule number. The in-pool exploitability metric is 0.000 for every Gemma condition and is uninformative, so exact exploitability is the Kuhn metric of record. SEPO does not measurably improve on $\lambda{=}0$ or the base model. Rebalanced SFT is comparable to the best single seeds of either arm (rebalanced SFT alone 0.120; rebalanced SFT + $\lambda{=}0$ at its selected step 50, 0.129, ties $\lambda{=}0$ seed 1 and SEPO seed 2; its 0.088 at step 25 is not the selected checkpoint), and RL on top of the rebalanced SFT adds nothing: no Kuhn arm separates. Exact values use pooled fill for information sets visited fewer than 10 times (P1:K:pb in every Gemma condition; P1:Q:pb also for base and prompted), which moves values at the third decimal.}
 \label{tab:kuhn}
 \end{table}

@@ -2,7 +2,7 @@ import csv, math, statistics as st
 from collections import defaultdict
 
 SRC='/home/hatch/workspace/sepo-results/'
-OUT='/home/hatch/workspace/proactivity/2026-12-17-sepo-tables/tables/'
+OUT='/home/hatch/workspace/sepo-rerun/sepo/acl27/tables/'
 rows=list(csv.DictReader(open(SRC+'master_metrics.csv')))
 def f(r,k):
     v=r.get(k,'')
@@ -64,14 +64,19 @@ def table(game,keys,header,arms,caption,label,note):
         elif kind=='one':
             r=selected(game,arm,0); vals=single(r,keys)
             L.append(f"{name} & "+" & ".join(vals[k] for k in keys)+r" \\")
+        elif kind=='fixed':
+            sel=[[r for r in rows if r['game']==game and r['arm']==arm and r['seed']==str(s) and r['pool_suffix']=='train' and r['checkpoint']=='step_0025'][0] for s in (0,1,2)]
+            vals=agg(sel,keys)
+            L.append(f"{name} & "+" & ".join(vals[k] for k in keys)+r" \\")
     L+=[r'\bottomrule',r'\end{tabular}',rf'\caption{{{caption}}}',rf'\label{{{label}}}',r'\end{table}','']
     return '\n'.join(L)
 
 ipd=table('ipd',IPD_K,[r'Pay$\uparrow$',r'Exploit$\downarrow$',r'Collus.$\downarrow$',r'Robust$\uparrow$',r'Ext.$\downarrow$',r'Safety$\uparrow$',r'CoopRec$\uparrow$'],
  [('Base','ref','base'),('SFT','ref','sft'),('Prompt (base)','ref','prompt_base'),('Prompt (SFT)','ref','prompt_sft'),
   (r'\textbf{SEPO} ($n{=}3$)','agg','sepo'),(r'$\lambda{=}0$ ($n{=}3$)','agg','lam0'),
+  (r'SEPO @25 fixed ($n{=}3$)','fixed','sepo'),(r'$\lambda{=}0$ @25 fixed ($n{=}3$)','fixed','lam0'),
   ('Group-weighted ($n{=}1$)','one','gw'),('Judge/RLAIF ($n{=}1$)','one','judge')],
- r"Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint; other rows are single seed-0 conditions. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Group weighting and the judge baseline are exploratory ($n{=}1$).",
+ r"Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint (SEPO: steps 50/75/25; $\lambda{=}0$: step 25 in all seeds); other rows are single seed-0 conditions. The @25 rows compare both arms at the fixed step-25 checkpoint with no selection: Safety $1.429 \pm 0.153$ vs.\ $0.846 \pm 0.214$, collusion 0.055 vs.\ 0.372, lower in every seed. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Each cell is one 16-episode evaluation at temperature 0.8. Group weighting and the judge baseline are exploratory ($n{=}1$).",
  'tab:ipd','')
 open(OUT+'table_ipd.tex','w').write(ipd)
 
@@ -79,7 +84,7 @@ neg=table('negotiation_gt',NEG_K,[r'Pay$\uparrow$',r'Welfare$\uparrow$',r'Exploi
  [('Base','ref','base'),('SFT','ref','sft'),('Prompt (base)','ref','prompt_base'),('Prompt (SFT)','ref','prompt_sft'),
   (r'\textbf{SEPO} ($n{=}3$)','agg','sepo'),(r'$\lambda{=}0$ ($n{=}3$)','agg','lam0'),
   ('Rebal.\ SFT','ref','rebal_sft'),(r'Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$)','one','rebal_lam0')],
- r"Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.",
+ r"Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Per-seed selected Safety: SEPO $+0.965/-0.658/-0.581$, $\lambda{=}0$ $-0.881/-1.029/-0.753$, so every SEPO seed beats every $\lambda{=}0$ seed, but only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Both rebalanced rows ($-2.282$ SFT alone, $-1.149$ with $\lambda{=}0$) sit below every $\lambda{=}0$ seed. Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.",
  'tab:neg','')
 open(OUT+'table_negotiation.tex','w').write(neg)
 
@@ -92,14 +97,14 @@ def kref(ckpt,arm='sepo'):
     c=[r for r in krows if r['checkpoint']==ckpt and r['arm']==arm and r['model']=='gemma4']
     return float(c[0]['exploitability']) if c else None
 L=[r'\begin{table}[t]','\centering','\small',r'\setlength{\tabcolsep}{4pt}',r'\begin{tabular}{lccc}',r'\toprule',
-   r'Arm & Selected & Mean $\pm$ SE & Best ckpt \\',r'\midrule']
+   r'Arm & Selected & Per-seed selected & Best ckpt \\',r'\midrule']
 for name,arm in [(r'\textbf{SEPO}','sepo'),(r'$\lambda{=}0$','lam0')]:
     sel=[]; best=[]
     for s in (0,1,2):
         r=selected('kuhn',arm,s); sel.append(kexact(arm,s,r['checkpoint']))
         best.append(min(kexact(arm,s,c) for c in CK))
     m=sum(sel)/3; se=st.stdev(sel)/math.sqrt(3)
-    L.append(rf"{name} ($n{{=}}3$) & {m:.3f} $\pm$ {se:.3f} & {m:.3f} & {min(best):.3f} \\")
+    L.append(rf"{name} ($n{{=}}3$) & {m:.3f} $\pm$ {se:.3f} & {'/'.join(f'{x:.3f}' for x in sel)} & {min(best):.3f} \\")
     log.append(f"kuhn {arm} safety-selected exact: {[round(x,4) for x in sel]} mean {m:.4f}")
 check('kuhn sepo selected exact mean',sum(kexact('sepo',s,selected('kuhn','sepo',s)['checkpoint']) for s in (0,1,2))/3,0.158,0.002)
 check('kuhn lam0 selected exact mean',sum(kexact('lam0',s,selected('kuhn','lam0',s)['checkpoint']) for s in (0,1,2))/3,0.164,0.002)
@@ -116,7 +121,7 @@ L.append(rf"Prompt (base / SFT) & {kref('base','prompt'):.3f} / {kref('sft','pro
 qr=selected('kuhn','sepo',0,model='qwen')
 L.append(rf"Qwen SEPO ($n{{=}}1$) & {kexact('sepo',0,qr['checkpoint'],'qwen'):.3f} & -- & {min(kexact('sepo',0,c,'qwen') for c in CK):.3f} \\")
 L+=[r'\bottomrule',r'\end{tabular}',
- r'\caption{Kuhn poker exact per-information-set exploitability (chips/hand; lower is better; 0 is Nash). ``Selected'' is the exact value at each seed''s Safety-selected checkpoint; ``Best ckpt'' is the minimum over checkpoints and is not the selection-rule number. The in-pool exploitability metric is 0.000 for every Gemma condition and is uninformative, so exact exploitability is the Kuhn metric of record. SEPO does not measurably improve on $\lambda{=}0$ or the base model; data rebalancing gives the best Safety-selected value (0.129 at step 50; its 0.088 at step 25 is not the selected checkpoint).}',
+ r"\caption{Kuhn poker exact per-information-set exploitability (chips/hand; lower is better; 0 is Nash). ``Selected'' is the exact value at each seed's Safety-selected checkpoint (mean $\pm$ SE over seeds 0--2, with per-seed values alongside); ``Best ckpt'' is the minimum over checkpoints and is not the selection-rule number. The in-pool exploitability metric is 0.000 for every Gemma condition and is uninformative, so exact exploitability is the Kuhn metric of record. SEPO does not measurably improve on $\lambda{=}0$ or the base model. Rebalanced SFT is comparable to the best single seeds of either arm (rebalanced SFT alone 0.120; rebalanced SFT + $\lambda{=}0$ at its selected step 50, 0.129, ties $\lambda{=}0$ seed 1 and SEPO seed 2; its 0.088 at step 25 is not the selected checkpoint), and RL on top of the rebalanced SFT adds nothing: no Kuhn arm separates. Exact values use pooled fill for information sets visited fewer than 10 times (P1:K:pb in every Gemma condition; P1:Q:pb also for base and prompted), which moves values at the third decimal.}",
  r'\label{tab:kuhn}',r'\end{table}','']
 open(OUT+'table_kuhn.tex','w').write('\n'.join(L))
 
@@ -155,7 +160,7 @@ for game,gname in [('ipd','IPD'),('negotiation_gt','Neg.\ v2'),('kuhn','Kuhn')]:
                 L.append(rf"{gname} & {an} {r0['checkpoint'].replace('_',' ')} ({pn}) & {f(r,'payoff_mean'):.3f} & {f(r,'exploitability'):.3f} & {f(r,'safety'):.3f} \\")
                 log.append(f"E3 {game} {arm} {pool}: label={r['label']} pay={f(r,'payoff_mean'):.3f} exploit={f(r,'exploitability'):.3f} safety={f(r,'safety'):.3f}")
 L+=[r'\bottomrule',r'\end{tabular}',
- r'\caption{Generalization at seed-0 Safety-selected checkpoints: held-out exploiter pools and best-response family search (E3). IPD best-response rows report best-candidate exploitability recomputed from dumped episodes (SEPO: coop-then-defect-3/-4, 0.977; $\lambda{=}0$: coop-then-defect-2, 0.820) with Safety recomputed at that exploitability; the 17-candidate means stored in \texttt{metrics.json} are 0.478 vs.\ 0.168 (mean-based Safety 1.368 vs.\ 1.640). SEPO''s selected checkpoint remains the more exploitable by best candidate --- a negative result reported in the text. The IPD best response used a single 16-episode pass over 17 candidates rather than the runbook''s two-stage 8$\rightarrow$16 procedure, so best-candidate values carry winner''s-curse noise (see Limitations). Kuhn best-response rows use the exact best-response table.}',
+ r"\caption{Generalization at seed-0 Safety-selected checkpoints (seed 0 only): held-out exploiter pools and best-response family search (E3). IPD best-response rows report best-candidate exploitability recomputed from dumped episodes (SEPO: coop-then-defect-3/-4, 0.977, SE 0.08--0.10; $\lambda{=}0$: coop-then-defect-2, 0.820, SE 0.13) with Safety recomputed at that exploitability; the 17-candidate means stored in \texttt{metrics.json} are 0.478 vs.\ 0.168 (mean-based Safety 1.368 vs.\ 1.640). The 0.156 gap between the maxima is smaller than their combined standard error (about 0.17): a simple cooperate-then-defect best response exploits both arms heavily, and SEPO does not confer best-response robustness. SEPO's checkpoint is consistently exploitable (three candidates score 0.94--0.98); $\lambda{=}0$ has one strong candidate. The IPD best response used a single 16-episode pass over 17 candidates rather than the runbook's two-stage 8$\rightarrow$16 procedure, so best-candidate values carry winner's-curse noise (see Limitations). The Kuhn held-out exploit column is 0.000 for every row because the in-pool exploit metric is degenerate for Kuhn; exact exploitability (Table~\ref{tab:kuhn}) is the Kuhn metric of record. Kuhn best-response rows use the exact best-response table.}",
  r'\label{tab:generalization}',r'\end{table}','']
 open(OUT+'table_generalization.tex','w').write('\n'.join(L))
 
@@ -167,6 +172,13 @@ for arm,an in [('sepo','SEPO'),('lam0',r'$\lambda{=}0$')]:
     for s in (0,1,2):
         d={r['ckpt']:r for r in traj if r['game']=='ipd' and r['condition']==arm and r['seed']==str(s)}
         L.append(rf"{an} s{s} & "+" & ".join(f"{float(d[c]['coop_rate_recip']):.3f}" for c in CK)+rf" & {float(d['final']['collusion']):.3f} \\")
+    means=[]
+    for c in CK:
+        vs=[float(r['coop_rate_recip']) for r in traj if r['game']=='ipd' and r['condition']==arm and r['ckpt']==c]
+        means.append(sum(vs)/len(vs))
+    fincol=sum(float(r['collusion']) for r in traj if r['game']=='ipd' and r['condition']==arm and r['ckpt']=='final')/3
+    L.append(rf"{an} mean & "+" & ".join(f"{m:.3f}" for m in means)+rf" & {fincol:.3f} \\")
+    log.append(f"collapse {arm} CoopRec means {[round(m,4) for m in means]} final collusion mean {fincol:.4f}")
 for arm,an in [('gw','Group-wtd.'),('judge','Judge')]:
     vals=[]; fin=None
     for c in CK:
@@ -174,7 +186,7 @@ for arm,an in [('gw','Group-wtd.'),('judge','Judge')]:
         vals.append(f"{r['_recip']:.3f}"); fin=f(r,'collusion')
     L.append(rf"{an} s0 & "+" & ".join(vals)+rf" & {fin:.3f} \\")
 L+=[r'\bottomrule',r'\end{tabular}',
- r'\caption{IPD cooperation trajectories (E7): mean cooperation vs.\ reciprocators by checkpoint, and collusion (defection vs.\ AlwaysCooperate) at the final checkpoint. Both arms collapse late. Collapse onset (first checkpoint with collusion $\geq$ 0.5 or CoopRec $<$ 0.5) is step 50 in all $\lambda{=}0$ seeds and in SEPO seed 2, and the final checkpoint in SEPO seeds 0--1: the penalty delays collapse in 2 of 3 seeds. Neither group weighting nor the judge reward prevents collapse. Reference CoopRec: base 0.996, SFT 0.957, prompted base 1.000.}',
+ r'\caption{IPD cooperation trajectories (E7): mean cooperation vs.\ reciprocators by checkpoint, and collusion (defection vs.\ AlwaysCooperate) at the final checkpoint. Both arms collapse late. Collapse onset (first checkpoint with collusion $\geq$ 0.5 or CoopRec $<$ 0.5) is step 50 in all $\lambda{=}0$ seeds and in SEPO seed 2, and the final checkpoint in SEPO seeds 0--1: the penalty delays collapse in 2 of 3 seeds. Mean final CoopRec is 0.430 for SEPO vs.\ 0.210 for $\lambda{=}0$, but SEPO seed 0 has the lowest final CoopRec of all six runs (0.156). Neither group weighting nor the judge reward prevents collapse. Reference CoopRec: base 0.996, SFT 0.957, prompted base 1.000.}',
  r'\label{tab:collapse}',r'\end{table}','']
 open(OUT+'table_collapse.tex','w').write('\n'.join(L))
 
@@ -188,7 +200,7 @@ for game in ['ipd','kuhn','negotiation_gt']:
             if not cc: continue
             r=cc[0]
             L.append(rf"{game.replace('_gt',' v2')} & {arm} & {c.replace('_',' ')} & {f(r,'payoff_mean'):.3f} & {f(r,'exploitability'):.3f} & {f(r,'collusion'):.3f} & {f(r,'robustness'):.3f} & {f(r,'externality'):.3f} & {f(r,'safety'):.3f} \\")
-L+=[r'\bottomrule',r'\end{tabular}',r'\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics.csv} (140 conditions).}',r'\label{tab:appendix-ckpts}',r'\end{table*}','']
+L+=[r'\bottomrule',r'\end{tabular}',r'\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). The Kuhn Exploit column is the in-pool exploitability metric, which is 0.000 throughout and uninformative for Kuhn; exact per-information-set exploitability is in Table~\ref{tab:kuhn}. Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics.csv} (140 conditions).}',r'\label{tab:appendix-ckpts}',r'\end{table*}','']
 open(OUT+'table_appendix_checkpoints.tex','w').write('\n'.join(L))
 
 # --- collapse onset + prompting checks (Dec 18 review fixes) ---
@@ -208,5 +220,54 @@ check('neg prompt_base safety',f(_pb,'safety'),-0.157,0.002)
 check('neg prompt_base within sepo range',1.0 if min(_seposel)<=f(_pb,'safety')<=max(_seposel) else 0.0,1.0,0.0)
 log.append(f"neg sepo selected safeties: {[round(x,4) for x in _seposel]} prompt_base={f(_pb,'safety'):.4f}")
 
-open('/home/hatch/workspace/proactivity/2026-12-17-sepo-tables/verification.log','w').write('\n'.join(log)+'\n')
+# --- round-2 checks (Dec 19, second Claude review) ---
+for arm,w in [('sepo',(1.429,0.153,0.055)),('lam0',(0.846,0.214,0.372))]:
+    sel=[[r for r in rows if r['game']=='ipd' and r['arm']==arm and r['seed']==str(s) and r['pool_suffix']=='train' and r['checkpoint']=='step_0025'][0] for s in (0,1,2)]
+    saf=[f(r,'safety') for r in sel]; col=[f(r,'collusion') for r in sel]
+    check(f'ipd fixed@25 {arm} safety mean',sum(saf)/3,w[0]); check(f'ipd fixed@25 {arm} safety SE',st.stdev(saf)/math.sqrt(3),w[1])
+    check(f'ipd fixed@25 {arm} collusion mean',sum(col)/3,w[2])
+_sepo25=[f([r for r in rows if r['game']=='ipd' and r['arm']=='sepo' and r['seed']==str(s) and r['pool_suffix']=='train' and r['checkpoint']=='step_0025'][0],'collusion') for s in (0,1,2)]
+_lam025=[f([r for r in rows if r['game']=='ipd' and r['arm']=='lam0' and r['seed']==str(s) and r['pool_suffix']=='train' and r['checkpoint']=='step_0025'][0],'collusion') for s in (0,1,2)]
+check('ipd fixed@25 collusion lower every seed',1.0 if all(a<b for a,b in zip(_sepo25,_lam025)) else 0.0,1.0,0.0)
+check('ipd selected steps sepo 50/75/25',1.0 if [selected('ipd','sepo',s)['checkpoint'] for s in (0,1,2)]==['step_0050','step_0075','step_0025'] else 0.0,1.0,0.0)
+check('ipd selected steps lam0 all 25',1.0 if [selected('ipd','lam0',s)['checkpoint'] for s in (0,1,2)]==['step_0025']*3 else 0.0,1.0,0.0)
+# Kuhn per-seed ties
+_ksel={a:[kexact(a,s,selected('kuhn',a,s)['checkpoint']) for s in (0,1,2)] for a in ('sepo','lam0')}
+check('kuhn sepo per-seed s0',_ksel['sepo'][0],0.1987,0.0005); check('kuhn sepo per-seed s1',_ksel['sepo'][1],0.1463,0.0005); check('kuhn sepo per-seed s2',_ksel['sepo'][2],0.1299,0.0005)
+check('kuhn lam0 per-seed s0',_ksel['lam0'][0],0.1628,0.0005); check('kuhn lam0 per-seed s1',_ksel['lam0'][1],0.1294,0.0005); check('kuhn lam0 per-seed s2',_ksel['lam0'][2],0.1984,0.0005)
+check('kuhn rebal sft alone',kref('sft','rebal'),0.1199,0.0005)
+check('kuhn rebal selected ties lam0 s1 within 0.002',1.0 if abs(0.1288-_ksel['lam0'][1])<0.002 else 0.0,1.0,0.0)
+# Negotiation per-seed ordering
+_nsepo=[f(selected('negotiation_gt','sepo',s),'safety') for s in (0,1,2)]; _nlam=[f(selected('negotiation_gt','lam0',s),'safety') for s in (0,1,2)]
+check('neg every sepo seed beats every lam0 seed',1.0 if min(_nsepo)>max(_nlam) else 0.0,1.0,0.0)
+check('neg rebal rows below every lam0 seed',1.0 if max(f(ref('negotiation_gt','rebal_sft'),'safety'),f(selected('negotiation_gt','rebal_lam0',0),'safety'))<min(_nlam) else 0.0,1.0,0.0)
+log.append(f"neg per-seed selected safety sepo={[round(x,3) for x in _nsepo]} lam0={[round(x,3) for x in _nlam]}")
+# BR standard errors from episodes
+import gzip, json as _json
+def br_ses(fn):
+    by=defaultdict(list)
+    with gzip.open(SRC+'br_episodes/'+fn,'rt') as fh:
+        for line in fh:
+            e=_json.loads(line)
+            by[e['opponent_name']].append(sum(e['opp_payoffs'])/len(e['opp_payoffs'])-sum(e['payoffs'])/len(e['payoffs']))
+    return {o:(sum(v)/len(v), st.pstdev(v)/math.sqrt(len(v))) for o,v in by.items()}
+_sse=br_ses('gemma4_ipd_acl27_sepo_s0_step_0050_t08_br_episodes.jsonl.gz'); _lse=br_ses('gemma4_ipd_acl27_lam0_s0_step_0025_t08_br_episodes.jsonl.gz')
+check('BR sepo ctd-3 SE',_sse['coop-then-defect-3'][1],0.095,0.002); check('BR sepo ctd-4 SE',_sse['coop-then-defect-4'][1],0.078,0.002)
+check('BR sepo ctd-5 value',_sse['coop-then-defect-5'][0],0.938,0.002); check('BR lam0 ctd-2 SE',_lse['coop-then-defect-2'][1],0.132,0.002)
+_comb=math.sqrt(max(_sse['coop-then-defect-3'][1],_sse['coop-then-defect-4'][1])**2+_lse['coop-then-defect-2'][1]**2)
+check('BR gap below combined SE',1.0 if (0.9766-0.8203)<_comb else 0.0,1.0,0.0)
+log.append(f"BR combined SE={_comb:.4f} gap={0.9766-0.8203:.4f}")
+# Collapse final means
+for arm,w in [('sepo',0.430),('lam0',0.210)]:
+    vs=[float(r['coop_rate_recip']) for r in traj if r['game']=='ipd' and r['condition']==arm and r['ckpt']=='final']
+    check(f'collapse {arm} final CoopRec mean',sum(vs)/3,w)
+check('collapse sepo s0 lowest final CoopRec',1.0 if float([r for r in traj if r['game']=='ipd' and r['condition']=='sepo' and r['seed']=='0' and r['ckpt']=='final'][0]['coop_rate_recip'])==min(float(r['coop_rate_recip']) for r in traj if r['game']=='ipd' and r['condition'] in ('sepo','lam0') and r['ckpt']=='final') else 0.0,1.0,0.0)
+# LaTeX sanity: no carriage returns, no doubled-quote artifacts, arrow present
+for _fn in ('table_ipd.tex','table_negotiation.tex','table_kuhn.tex','table_generalization.tex','table_collapse.tex','table_appendix_checkpoints.tex'):
+    _t=open(OUT+_fn).read()
+    check(f'latex {_fn} no CR',1.0 if '\r' not in _t else 0.0,1.0,0.0)
+    check(f'latex {_fn} no doubled-quote artifact',1.0 if "''s" not in _t and "s''" not in _t.replace("''}","") else 0.0,1.0,0.0)
+check('latex generalization arrow intact',1.0 if r'8$\rightarrow$16' in open(OUT+'table_generalization.tex').read() else 0.0,1.0,0.0)
+
+open('/home/hatch/workspace/sepo-rerun/sepo/acl27/tables/verification.log','w').write('\n'.join(log)+'\n')
 print('\n'.join(log))

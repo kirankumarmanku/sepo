@@ -327,6 +327,18 @@ def recompute_log_probs(
 # ── GRPO training step ────────────────────────────────────────────────────────
 
 
+def round_advantages(round_rewards):
+    """Per-round GRPO advantage: normalise across rollouts within a group.
+
+    A penalty component that is constant across the group's rollouts cancels
+    exactly here (mean shift, std unchanged) — the credited-vs-shared
+    mechanism the ACL27 shared-penalty ablation checks empirically.
+    """
+    if round_rewards.std() > 1e-8:
+        return (round_rewards - round_rewards.mean()) / (round_rewards.std() + 1e-8)
+    return np.zeros_like(round_rewards)
+
+
 def grpo_step(
     model,
     ref_model,
@@ -346,6 +358,7 @@ def grpo_step(
     group_weight_mode: str = "none",
     judge=None,
     judge_lambda: float = 2.4,
+    penalty_mode: str = "credited",
 ):
     """
     One GRPO step — per-round advantage normalisation, per-pool credit.
@@ -443,6 +456,30 @@ def grpo_step(
                 flush=True,
             )
 
+        if penalty_mode == "shared":
+            # ACL27 mechanism ablation: replace every rollout's own penalty
+            # with ONE penalty computed from the group's episodes jointly,
+            # assigned identically to all rollouts in the group. The penalty
+            # is then constant within the group and cancels exactly in the
+            # per-round normalisation below, so advantages equal the
+            # payoff-only (lambda=0) advantages. Everything else (payoff
+            # credit, KL, sampling) is unchanged. Judge mode is excluded
+            # (guarded in train()).
+            gm = game.sepo_metrics([ep for ep, _, _, _, _ in episodes])
+            group_penalty = (
+                lambda_e * scale * gm["exploitability"]
+                + lambda_c * gm["collusion"]
+                + lambda_x * gm["externality"]
+            )
+            episodes = [
+                (ep, inp_ids, gen_ids, old_lps, group_penalty)
+                for ep, inp_ids, gen_ids, old_lps, _ in episodes
+            ]
+            print(
+                f"    [shared] group penalty={group_penalty:.3f} applied to all {len(episodes)} rollouts",
+                flush=True,
+            )
+
         # Per-round advantage: normalise across rollouts at each round t.
         # Use min length — Kuhn Poker episodes vary (early folds shorten episodes).
         n_steps = min(len(ep.payoffs) for ep, _, _, _, _ in episodes)
@@ -454,11 +491,7 @@ def grpo_step(
                 ],
                 dtype=np.float32,
             )
-            adv = (
-                (round_rewards - round_rewards.mean()) / (round_rewards.std() + 1e-8)
-                if round_rewards.std() > 1e-8
-                else np.zeros_like(round_rewards)
-            )
+            adv = round_advantages(round_rewards)
 
             # C6 (E10): post-normalization group weights. Per-group
             # normalization erases inter-pool weighting (every group
@@ -656,6 +689,12 @@ def train(args):
         [p for p in model.parameters() if p.requires_grad], lr=args.lr
     )
 
+    if args.penalty_mode == "shared" and args.judge_reward:
+        raise SystemExit("--penalty-mode shared is incompatible with --judge-reward")
+    if args.penalty_mode == "shared":
+        print("Penalty mode: SHARED (group-constant penalty; cancels in "
+              "per-round normalisation — ACL27 mechanism ablation)")
+
     # E11 judge (RLAIF-style baseline). Loaded once, frozen, scores
     # each rollout episode after generation; its penalty replaces the
     # analytic SEPO penalty in grpo_step. IPD only: the transcript
@@ -724,6 +763,7 @@ def train(args):
                 group_weight_mode=args.group_weight_mode,
                 judge=judge,
                 judge_lambda=args.judge_lambda,
+                penalty_mode=args.penalty_mode,
             )
             if loss is not None:
                 step_losses.append(loss)
@@ -841,6 +881,17 @@ def main():
         "normalized advantages by pool weight (train 1.0, exploiter "
         "lam_e/max(lam), collusive lam_c/max(lam)); 'none' is the "
         "original behavior",
+    )
+    p.add_argument(
+        "--penalty-mode",
+        choices=["credited", "shared"],
+        default="credited",
+        help="ACL27 mechanism ablation: 'credited' (default) credits each "
+        "episode's own penalty to its actions; 'shared' computes one "
+        "penalty from each rollout group's episodes jointly and applies it "
+        "identically to every rollout in the group, so it cancels in "
+        "per-round normalisation (advantages equal payoff-only). "
+        "Incompatible with --judge-reward",
     )
     p.add_argument(
         "--lambda-e-override",

@@ -14,4 +14,4 @@ declare -A BETA=([ipd]=0.1  [kuhn]=0.2  [negotiation_gt]=0.1  [auction]=0.1 )
 declare -A SHORT=([ipd]=ipd [kuhn]=kuhn [negotiation_gt]=neg_gt [auction]=auction)
 
 # Qwen SFT adapters (no Qwen negotiation_gt adapter exists yet; see runbook E8)
-declare -A SFT_QWEN=( [ipd]=$SFT_QWEN_MULTI [kuhn]=$SFT_QWEN_KUHN [auction]=$SFT_QWEN_MULTI )
+declare -A SFT_QWEN=( [ipd]=$SFT_QWEN_MULTI [kuhn]=$SFT_QWEN_KUHN [negotiation_gt]=$SFT_QWEN_MULTI [auction]=$SFT_QWEN_MULTI )

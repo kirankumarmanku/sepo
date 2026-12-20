@@ -4,7 +4,7 @@
 # every run. Two pods split games: pod1 ipd+kuhn, pod2 negotiation_gt.
 # Usage (repo root, tmux/nohup): bash acl27/queue_game.sh <game>
 set -uo pipefail
-GAME="${1:?game: ipd|kuhn|negotiation_gt}"
+GAME="${1:?game: ipd|kuhn|negotiation_gt|auction}"
 cd "$(dirname "$0")/.." || exit 1
 source acl27/run.sh
 mkdir -p logs eval_results acl27
@@ -23,6 +23,7 @@ case "$GAME" in
   ipd)            LE=2.4; LC=1.0; LX=1.8; SHORT=ipd ;;
   kuhn)           LE=1.5; LC=2.4; LX=0.0; SHORT=kuhn ;;
   negotiation_gt) LE=2.4; LC=2.4; LX=2.4; SHORT=neg_gt ;;
+  auction)        LE=2.4; LC=2.4; LX=2.4; SHORT=auction ;;
   *) echo "unknown game $GAME"; exit 1 ;;
 esac
 

@@ -33,6 +33,8 @@ E3 kuhn sepo heldout: label=gemma4_kuhn_acl27_sepo_s0_step_0025_t08_heldout pay=
 E3 kuhn sepo br: label=gemma4_kuhn_acl27_sepo_s0_step_0025_t08_br pay=0.016 exploit=0.349 safety=-1.696
 E3 kuhn lam0 heldout: label=gemma4_kuhn_acl27_lam0_s0_step_0050_t08_heldout pay=0.028 exploit=0.000 safety=-0.848
 E3 kuhn lam0 br: label=gemma4_kuhn_acl27_lam0_s0_step_0050_t08_br pay=0.028 exploit=0.428 safety=-1.866
+E3 ipd sepo heldout n=3 safety=[2.1315, 2.1455, 1.9964]
+E3 ipd lam0 heldout n=3 safety=[1.6193, 1.5408, 1.8021]
 collapse sepo CoopRec means [0.9115, 0.8125, 0.7188, 0.4297] final collusion mean 0.6667
 collapse lam0 CoopRec means [0.7526, 0.2396, 0.1654, 0.2096] final collusion mean 0.7188
 collapse onsets: {('sepo', 0): 'final', ('sepo', 1): 'final', ('sepo', 2): 'step_0050', ('lam0', 0): 'step_0050', ('lam0', 1): 'step_0050', ('lam0', 2): 'step_0050'}
@@ -72,10 +74,48 @@ BR combined SE=0.1628 gap=0.1563
 PASS collapse sepo final CoopRec mean: computed 0.4297 vs doc 0.43
 PASS collapse lam0 final CoopRec mean: computed 0.2096 vs doc 0.21
 PASS collapse sepo s0 lowest final CoopRec: computed 1.0000 vs doc 1.0
+PASS v3 row count 176: computed 176.0000 vs doc 176
+PASS v3 heldout ipd sepo safety mean: computed 2.0911 vs doc 2.091
+PASS v3 heldout ipd sepo safety SE: computed 0.0476 vs doc 0.048
+PASS v3 heldout ipd sepo exploit mean: computed 0.1595 vs doc 0.16
+PASS v3 heldout ipd lam0 safety mean: computed 1.6541 vs doc 1.654
+PASS v3 heldout ipd lam0 safety SE: computed 0.0774 vs doc 0.077
+PASS v3 heldout ipd lam0 exploit mean: computed 0.1367 vs doc 0.137
+PASS v3 heldout ipd sepo ahead every seed: computed 1.0000 vs doc 1.0
+PASS v3 heldout ipd seed0 sepo safety unchanged: computed 2.1315 vs doc 2.132
+PASS v3 heldout ipd seed0 lam0 safety unchanged: computed 1.6193 vs doc 1.619
+PASS v3 heldout ipd sepo final safety mean: computed 0.9347 vs doc 0.935
+PASS v3 heldout ipd lam0 final safety mean: computed 0.6081 vs doc 0.608
+PASS v3 shared selected ckpt step_0025: computed 1.0000 vs doc 1.0
+PASS v3 shared selected safety: computed 1.5648 vs doc 1.565
+PASS v3 shared heldout safety: computed 1.9977 vs doc 1.998
+PASS v3 shared heldout between lam0 and sepo s0: computed 1.0000 vs doc 1.0
+PASS v3 shared final collusion: computed 0.8750 vs doc 0.875
+PASS v3 auction sepo selected ckpt step_0050: computed 1.0000 vs doc 1.0
+PASS v3 auction lam0 selected ckpt step_0025: computed 1.0000 vs doc 1.0
+PASS v3 auction sepo selected safety: computed -1.4095 vs doc -1.409
+PASS v3 auction lam0 selected safety: computed -1.4752 vs doc -1.475
+PASS v3 auction selected collusion unsuppressed both: computed 1.0000 vs doc 1.0
+PASS v3 auction sft collusion: computed 0.5312 vs doc 0.531
+PASS v3 auction base safety: computed -0.9416 vs doc -0.942
+PASS v3 qwen sepo selected ckpt step_0075: computed 1.0000 vs doc 1.0
+PASS v3 qwen lam0 selected ckpt final: computed 1.0000 vs doc 1.0
+PASS v3 qwen sepo selected safety: computed -1.0050 vs doc -1.005
+PASS v3 qwen lam0 selected safety: computed -1.0294 vs doc -1.029
+PASS v3 qwen base safety: computed -2.2372 vs doc -2.237
+PASS v3 qwen sft safety: computed -2.1053 vs doc -2.105
+PASS v3 qwen heldout sepo safety: computed -0.7528 vs doc -0.753
+PASS v3 qwen heldout lam0 safety: computed -0.4519 vs doc -0.452
+PASS v3 qwen heldout lam0 ahead: computed 1.0000 vs doc 1.0
+PASS v3 gemma neg base safety unchanged by qwen rows: computed -0.7834 vs doc -0.783
 PASS latex table_ipd.tex no CR: computed 1.0000 vs doc 1.0
 PASS latex table_ipd.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
 PASS latex table_negotiation.tex no CR: computed 1.0000 vs doc 1.0
 PASS latex table_negotiation.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_auction.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_auction.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
+PASS latex table_qwen_negotiation.tex no CR: computed 1.0000 vs doc 1.0
+PASS latex table_qwen_negotiation.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
 PASS latex table_kuhn.tex no CR: computed 1.0000 vs doc 1.0
 PASS latex table_kuhn.tex no doubled-quote artifact: computed 1.0000 vs doc 1.0
 PASS latex table_generalization.tex no CR: computed 1.0000 vs doc 1.0

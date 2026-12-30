@@ -22,6 +22,10 @@ ipd & judge & step 0025 & 2.863 & 0.781 & 0.000 & 1.754 & 0.205 & 0.620 \\
 ipd & judge & step 0050 & 2.809 & 0.488 & 0.000 & 1.711 & 0.218 & 1.244 \\
 ipd & judge & step 0075 & 2.662 & 0.781 & 0.312 & 1.555 & 0.248 & 0.029 \\
 ipd & judge & final & 2.486 & 0.586 & 0.750 & 1.703 & 0.321 & -0.248 \\
+ipd & shared & step 0025 & 2.811 & 0.312 & 0.062 & 1.867 & 0.241 & 1.565 \\
+ipd & shared & step 0050 & 2.428 & 0.645 & 0.672 & 1.719 & 0.364 & -0.446 \\
+ipd & shared & step 0075 & 2.395 & 0.176 & 0.414 & 1.926 & 0.401 & 0.836 \\
+ipd & shared & final & 2.314 & 0.195 & 0.875 & 1.938 & 0.444 & 0.171 \\
 kuhn & sepo & step 0025 & 0.016 & 0.000 & 0.395 & 0.118 & 0.031 & -0.923 \\
 kuhn & sepo & step 0050 & -0.000 & 0.000 & 0.386 & 0.143 & 0.035 & -0.927 \\
 kuhn & sepo & step 0075 & 0.028 & 0.000 & 0.405 & 0.100 & 0.039 & -0.930 \\
@@ -46,8 +50,16 @@ negotiation v2 & rebal_lam0 & step 0025 & 5.828 & 5.484 & 0.078 & 6.039 & 0.259 
 negotiation v2 & rebal_lam0 & step 0050 & 7.547 & 5.234 & 0.078 & 7.281 & 0.184 & -2.135 \\
 negotiation v2 & rebal_lam0 & step 0075 & 7.917 & 5.031 & 0.031 & 6.977 & 0.203 & -1.810 \\
 negotiation v2 & rebal_lam0 & final & 7.682 & 4.016 & 0.016 & 7.445 & 0.219 & -1.149 \\
+auction & sepo & step 0025 & 0.768 & 0.219 & 0.479 & 0.208 & 0.275 & -1.567 \\
+auction & sepo & step 0050 & 0.826 & 0.219 & 0.500 & 0.219 & 0.212 & -1.409 \\
+auction & sepo & step 0075 & 0.805 & 0.323 & 0.479 & 0.135 & 0.225 & -1.660 \\
+auction & sepo & final & 0.859 & 0.323 & 0.500 & -- & -- & -1.626 \\
+auction & lam0 & step 0025 & 0.745 & 0.208 & 0.448 & 0.177 & 0.269 & -1.475 \\
+auction & lam0 & step 0050 & 0.820 & 0.260 & 0.500 & 0.188 & 0.231 & -1.560 \\
+auction & lam0 & step 0075 & 0.836 & 0.385 & 0.500 & 0.104 & 0.210 & -1.794 \\
+auction & lam0 & final & 0.870 & 0.479 & 0.490 & 0.021 & 0.200 & -1.935 \\
 \bottomrule
 \end{tabular}
-\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). The Kuhn Exploit column is the in-pool exploitability metric, which is 0.000 throughout and uninformative for Kuhn; exact per-information-set exploitability is in Table~\ref{tab:kuhn}. Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics.csv} (140 conditions).}
+\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). The Kuhn Exploit column is the in-pool exploitability metric, which is 0.000 throughout and uninformative for Kuhn; exact per-information-set exploitability is in Table~\ref{tab:kuhn}. Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics\_2026-12-29\_v3.csv} (176 conditions). Blank cells are values not recorded locally for nine rows (see text); they are missing data, not zeros.}
 \label{tab:appendix-ckpts}
 \end{table*}

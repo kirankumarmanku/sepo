@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+Arm & Pay$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ \\
+\midrule
+Base & 0.523 & 0.187 & 0.021 & -- & -- & -0.942 \\
+SFT & 0.740 & 0.187 & 0.531 & -- & -- & -1.510 \\
+\textbf{SEPO} ($n{=}1$) & 0.826 & 0.219 & 0.500 & 0.219 & 0.212 & -1.409 \\
+$\lambda{=}0$ ($n{=}1$) & 0.745 & 0.208 & 0.448 & 0.177 & 0.269 & -1.475 \\
+\bottomrule
+\end{tabular}
+\caption{Auction at Safety-selected checkpoints (train pool, seed 0, evaluation $\lambda{=}2.4/2.4/2.4$; the SEPO arm trained at $\lambda{=}2.4/1.0/1.8$, see text). Selected Safety is a near-tie ($-1.409$ SEPO step 50 vs.\ $-1.475$ $\lambda{=}0$ step 25) and collusion is unsuppressed in both arms (0.500 vs.\ 0.448), because the SFT policy already colludes at 0.531 and neither arm undoes it, unlike IPD (Table~\ref{tab:ipd}). SEPO's only edge is late-training stability (final Safety $-1.626$ vs.\ $-1.935$). Single seed; robust/ext. cells for base and SFT are not recorded locally and are shown blank in the released data.}
+\label{tab:auction}
+\end{table}

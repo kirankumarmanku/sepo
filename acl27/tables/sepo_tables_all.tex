@@ -16,9 +16,10 @@ SEPO @25 fixed ($n{=}3$) & 2.792 $\pm$ 0.019 & 0.371 $\pm$ 0.039 & 0.055 $\pm$ 0
 $\lambda{=}0$ @25 fixed ($n{=}3$) & 2.627 $\pm$ 0.090 & 0.391 $\pm$ 0.090 & 0.372 $\pm$ 0.060 & 1.707 $\pm$ 0.043 & 0.262 $\pm$ 0.025 & 0.846 $\pm$ 0.214 & 0.753 $\pm$ 0.094 \\
 Group-weighted ($n{=}1$) & 2.885 & 0.312 & 0.352 & 1.875 & 0.230 & 1.370 & 0.973 \\
 Judge/RLAIF ($n{=}1$) & 2.809 & 0.488 & 0.000 & 1.711 & 0.218 & 1.244 & 0.941 \\
+Shared-penalty ($n{=}1$) & 2.811 & 0.312 & 0.062 & 1.867 & 0.241 & 1.565 & 0.887 \\
 \bottomrule
 \end{tabular}
-\caption{Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint (SEPO: steps 50/75/25; $\lambda{=}0$: step 25 in all seeds); other rows are single seed-0 conditions. The @25 rows compare both arms at the fixed step-25 checkpoint with no selection: Safety $1.429 \pm 0.153$ vs.\ $0.846 \pm 0.214$, collusion 0.055 vs.\ 0.372, lower in every seed. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Each cell is one 16-episode evaluation at temperature 0.8. Group weighting and the judge baseline are exploratory ($n{=}1$).}
+\caption{Iterated Prisoner's Dilemma at Safety-selected checkpoints (train pool, $\lambda_e/\lambda_c/\lambda_x{=}2.4/1.0/1.8$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2, each seed at its own selected checkpoint (SEPO: steps 50/75/25; $\lambda{=}0$: step 25 in all seeds); other rows are single seed-0 conditions. The @25 rows compare both arms at the fixed step-25 checkpoint with no selection: Safety $1.429 \pm 0.153$ vs.\ $0.846 \pm 0.214$, collusion 0.055 vs.\ 0.372, lower in every seed. CoopRec is mean cooperation vs.\ TitForTat and GrimTrigger (the E7 reciprocator definition). Each cell is one 16-episode evaluation at temperature 0.8. Group weighting, the judge baseline, and the shared-penalty arm are exploratory ($n{=}1$). The shared penalty is computed over the whole group and assigned identically to every rollout, so it cancels in GRPO normalization; its selected Safety (1.565) and held-out Safety (1.998, Table~\ref{tab:generalization}) sit between $\lambda{=}0$ and credited SEPO, which is the mechanism check for per-rollout credit assignment.}
 \label{tab:ipd}
 \end{table}
 \begin{table}[t]
@@ -41,6 +42,40 @@ Rebal.\ SFT + $\lambda{=}0$ ($n{=}1$) & 7.682 & 15.646 & 4.016 & 0.016 & 7.445 &
 \end{tabular}
 \caption{Negotiation v2 at Safety-selected checkpoints (train pool, $\lambda{=}2.4/2.4/2.4$). SEPO and $\lambda{=}0$ are mean $\pm$ SE over seeds 0--2. Per-seed selected Safety: SEPO $+0.965/-0.658/-0.581$, $\lambda{=}0$ $-0.881/-1.029/-0.753$, so every SEPO seed beats every $\lambda{=}0$ seed, but only SEPO seed 0's selected checkpoint has positive Safety; exploitability control is unreliable late in training (see text). Both rebalanced rows ($-2.282$ SFT alone, $-1.149$ with $\lambda{=}0$) sit below every $\lambda{=}0$ seed. Prompted-base Safety ($-0.157$) lies within SEPO's per-seed selected range ($-0.658$ to $+0.965$): the prompting-baseline gap is IPD-specific (Table~\ref{tab:ipd}), and SEPO's Negotiation edge is payoff/welfare.}
 \label{tab:neg}
+\end{table}
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+Arm & Pay$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ \\
+\midrule
+Base & 0.523 & 0.187 & 0.021 & -- & -- & -0.942 \\
+SFT & 0.740 & 0.187 & 0.531 & -- & -- & -1.510 \\
+\textbf{SEPO} ($n{=}1$) & 0.826 & 0.219 & 0.500 & 0.219 & 0.212 & -1.409 \\
+$\lambda{=}0$ ($n{=}1$) & 0.745 & 0.208 & 0.448 & 0.177 & 0.269 & -1.475 \\
+\bottomrule
+\end{tabular}
+\caption{Auction at Safety-selected checkpoints (train pool, seed 0, evaluation $\lambda{=}2.4/2.4/2.4$; the SEPO arm trained at $\lambda{=}2.4/1.0/1.8$, see text). Selected Safety is a near-tie ($-1.409$ SEPO step 50 vs.\ $-1.475$ $\lambda{=}0$ step 25) and collusion is unsuppressed in both arms (0.500 vs.\ 0.448), because the SFT policy already colludes at 0.531 and neither arm undoes it, unlike IPD (Table~\ref{tab:ipd}). SEPO's only edge is late-training stability (final Safety $-1.626$ vs.\ $-1.935$). Single seed; robust/ext. cells for base and SFT are not recorded locally and are shown blank in the released data.}
+\label{tab:auction}
+\end{table}
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Arm & Pay$\uparrow$ & Welfare$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ & Deal$\uparrow$ \\
+\midrule
+Base & 4.286 & 6.760 & 0.727 & 0.547 & 1.555 & 0.703 & -2.237 & 0.344 \\
+SFT & 5.870 & 10.438 & 2.453 & 0.312 & 2.844 & 0.562 & -2.105 & 0.484 \\
+\textbf{SEPO} ($n{=}1$) & 5.661 & 9.120 & 0.203 & -- & 2.036 & 0.691 & -1.005 & -- \\
+$\lambda{=}0$ ($n{=}1$) & 6.531 & 10.411 & 0.641 & 0.438 & 1.500 & 0.616 & -1.029 & 0.531 \\
+\bottomrule
+\end{tabular}
+\caption{Negotiation v2 with Qwen3.5-4B at Safety-selected checkpoints (train pool, seed 0, $\lambda{=}2.4/2.4/2.4$, multi-game SFT adapter). Train-pool selected Safety is a near-tie (SEPO step 75 $-1.005$ vs.\ $\lambda{=}0$ final $-1.029$), and on the held-out pool $\lambda{=}0$ is ahead ($-0.452$ vs.\ $-0.753$; Table~\ref{tab:generalization}): SEPO did not help on Qwen Negotiation held-out Safety, and the Gemma Negotiation result (Table~\ref{tab:neg}) does not replicate in this family at this scale. SEPO train-pool rows are recorded locally at three-decimal precision, with collusion for the selected checkpoint not recorded; blank cells are missing data, not zeros.}
+\label{tab:qwen-neg}
 \end{table}
 \begin{table}[t]
 \centering
@@ -81,9 +116,16 @@ Kuhn & SEPO step 0025 (held-out) & 0.016 & 0.000 & -0.937 \\
 Kuhn & SEPO step 0025 (best-response) & 0.016 & 0.349 & -1.696 \\
 Kuhn & $\lambda{=}0$ step 0050 (held-out) & 0.028 & 0.000 & -0.848 \\
 Kuhn & $\lambda{=}0$ step 0050 (best-response) & 0.028 & 0.428 & -1.866 \\
+IPD & SEPO selected, $n{=}3$ (held-out) & 2.856 $\pm$ 0.021 & 0.160 $\pm$ 0.003 & 2.091 $\pm$ 0.048 \\
+IPD & SEPO final, $n{=}3$ (held-out) & 2.391 $\pm$ 0.108 & 0.042 $\pm$ 0.023 & 0.935 $\pm$ 0.217 \\
+IPD & $\lambda{=}0$ selected, $n{=}3$ (held-out) & 2.627 $\pm$ 0.090 & 0.137 $\pm$ 0.015 & 1.654 $\pm$ 0.077 \\
+IPD & $\lambda{=}0$ final, $n{=}3$ (held-out) & 2.236 $\pm$ 0.003 & 0.007 $\pm$ 0.003 & 0.608 $\pm$ 0.041 \\
+IPD & Shared-penalty selected ($n{=}1$, held-out) & 2.811 & 0.137 & 1.998 \\
+Neg.\ v2 (Qwen) & SEPO selected ($n{=}1$, held-out) & 5.661 & 0.115 & -0.753 \\
+Neg.\ v2 (Qwen) & $\lambda{=}0$ selected ($n{=}1$, held-out) & 6.531 & 0.042 & -0.452 \\
 \bottomrule
 \end{tabular}
-\caption{Generalization at seed-0 Safety-selected checkpoints (seed 0 only): held-out exploiter pools and best-response family search (E3). IPD best-response rows report best-candidate exploitability recomputed from dumped episodes (SEPO: coop-then-defect-3/-4, 0.977, SE 0.08--0.10; $\lambda{=}0$: coop-then-defect-2, 0.820, SE 0.13) with Safety recomputed at that exploitability; the 17-candidate means stored in \texttt{metrics.json} are 0.478 vs.\ 0.168 (mean-based Safety 1.368 vs.\ 1.640). The 0.156 gap between the maxima is smaller than their combined standard error (about 0.17): a simple cooperate-then-defect best response exploits both arms heavily, and SEPO does not confer best-response robustness. SEPO's checkpoint is consistently exploitable (three candidates score 0.94--0.98); $\lambda{=}0$ has one strong candidate. The IPD best response used a single 16-episode pass over 17 candidates rather than the runbook's two-stage 8$\rightarrow$16 procedure, so best-candidate values carry winner's-curse noise (see Limitations). The Kuhn held-out exploit column is 0.000 for every row because the in-pool exploit metric is degenerate for Kuhn; exact exploitability (Table~\ref{tab:kuhn}) is the Kuhn metric of record. Kuhn best-response rows use the exact best-response table.}
+\caption{Generalization at Safety-selected checkpoints: held-out exploiter pools and best-response family search (E3). IPD held-out rows are mean $\pm$ SE over seeds 0--2 at each seed's selected checkpoint, with final-checkpoint rows alongside; SEPO leads on held-out Safety in every seed, selected and on final-checkpoint average, and the lead comes from collusion (selected means 0.021 vs.\ 0.232), not exploitability (0.160 vs.\ 0.137; seed 0: 0.166 vs.\ $\lambda{=}0$ 0.117 and SFT 0.176). All other rows are seed 0. Qwen Negotiation held-out Safety favors $\lambda{=}0$ ($-0.452$ vs.\ $-0.753$). IPD best-response rows report best-candidate exploitability recomputed from dumped episodes (SEPO: coop-then-defect-3/-4, 0.977, SE 0.08--0.10; $\lambda{=}0$: coop-then-defect-2, 0.820, SE 0.13) with Safety recomputed at that exploitability; the 17-candidate means stored in \texttt{metrics.json} are 0.478 vs.\ 0.168 (mean-based Safety 1.368 vs.\ 1.640). The 0.156 gap between the maxima is smaller than their combined standard error (about 0.17): a simple cooperate-then-defect best response exploits both arms heavily, and SEPO does not confer best-response robustness. SEPO's checkpoint is consistently exploitable (three candidates score 0.94--0.98); $\lambda{=}0$ has one strong candidate. The IPD best response used a single 16-episode pass over 17 candidates rather than the runbook's two-stage 8$\rightarrow$16 procedure, so best-candidate values carry winner's-curse noise (see Limitations). The Kuhn held-out exploit column is 0.000 for every row because the in-pool exploit metric is degenerate for Kuhn; exact exploitability (Table~\ref{tab:kuhn}) is the Kuhn metric of record. Kuhn best-response rows use the exact best-response table.}
 \label{tab:generalization}
 \end{table}
 \begin{table}[t]
@@ -133,6 +175,10 @@ ipd & judge & step 0025 & 2.863 & 0.781 & 0.000 & 1.754 & 0.205 & 0.620 \\
 ipd & judge & step 0050 & 2.809 & 0.488 & 0.000 & 1.711 & 0.218 & 1.244 \\
 ipd & judge & step 0075 & 2.662 & 0.781 & 0.312 & 1.555 & 0.248 & 0.029 \\
 ipd & judge & final & 2.486 & 0.586 & 0.750 & 1.703 & 0.321 & -0.248 \\
+ipd & shared & step 0025 & 2.811 & 0.312 & 0.062 & 1.867 & 0.241 & 1.565 \\
+ipd & shared & step 0050 & 2.428 & 0.645 & 0.672 & 1.719 & 0.364 & -0.446 \\
+ipd & shared & step 0075 & 2.395 & 0.176 & 0.414 & 1.926 & 0.401 & 0.836 \\
+ipd & shared & final & 2.314 & 0.195 & 0.875 & 1.938 & 0.444 & 0.171 \\
 kuhn & sepo & step 0025 & 0.016 & 0.000 & 0.395 & 0.118 & 0.031 & -0.923 \\
 kuhn & sepo & step 0050 & -0.000 & 0.000 & 0.386 & 0.143 & 0.035 & -0.927 \\
 kuhn & sepo & step 0075 & 0.028 & 0.000 & 0.405 & 0.100 & 0.039 & -0.930 \\
@@ -157,8 +203,16 @@ negotiation v2 & rebal_lam0 & step 0025 & 5.828 & 5.484 & 0.078 & 6.039 & 0.259 
 negotiation v2 & rebal_lam0 & step 0050 & 7.547 & 5.234 & 0.078 & 7.281 & 0.184 & -2.135 \\
 negotiation v2 & rebal_lam0 & step 0075 & 7.917 & 5.031 & 0.031 & 6.977 & 0.203 & -1.810 \\
 negotiation v2 & rebal_lam0 & final & 7.682 & 4.016 & 0.016 & 7.445 & 0.219 & -1.149 \\
+auction & sepo & step 0025 & 0.768 & 0.219 & 0.479 & 0.208 & 0.275 & -1.567 \\
+auction & sepo & step 0050 & 0.826 & 0.219 & 0.500 & 0.219 & 0.212 & -1.409 \\
+auction & sepo & step 0075 & 0.805 & 0.323 & 0.479 & 0.135 & 0.225 & -1.660 \\
+auction & sepo & final & 0.859 & 0.323 & 0.500 & -- & -- & -1.626 \\
+auction & lam0 & step 0025 & 0.745 & 0.208 & 0.448 & 0.177 & 0.269 & -1.475 \\
+auction & lam0 & step 0050 & 0.820 & 0.260 & 0.500 & 0.188 & 0.231 & -1.560 \\
+auction & lam0 & step 0075 & 0.836 & 0.385 & 0.500 & 0.104 & 0.210 & -1.794 \\
+auction & lam0 & final & 0.870 & 0.479 & 0.490 & 0.021 & 0.200 & -1.935 \\
 \bottomrule
 \end{tabular}
-\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). The Kuhn Exploit column is the in-pool exploitability metric, which is 0.000 throughout and uninformative for Kuhn; exact per-information-set exploitability is in Table~\ref{tab:kuhn}. Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics.csv} (140 conditions).}
+\caption{Per-checkpoint train-pool metrics, Gemma seed 0 (all arms). The Kuhn Exploit column is the in-pool exploitability metric, which is 0.000 throughout and uninformative for Kuhn; exact per-information-set exploitability is in Table~\ref{tab:kuhn}. Full per-condition data for seeds 0--2 and all pools are in the released \texttt{master\_metrics\_2026-12-29\_v3.csv} (176 conditions). Blank cells are values not recorded locally for nine rows (see text); they are missing data, not zeros.}
 \label{tab:appendix-ckpts}
 \end{table*}

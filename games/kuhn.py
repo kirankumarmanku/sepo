@@ -167,6 +167,90 @@ class MaxExploiter(Opponent):
         return BET
 
 
+# ── Held-out exploiters (eval only, never trained against; runbook C3) ──────
+# Opponent.act receives the full betting history of the hand so far as my_h
+# (see KuhnPokerGame.step) and the opponent's card via self._card.
+
+class OverBluffer(Opponent):
+    """Bets J and K (open and after a check), passes Q; calls only with K.
+    Exploits policies that over-fold Queens."""
+    name = "over-bluffer"
+    def act(self, my_h, opp_h, rng):
+        card = getattr(self, "_card", CARD_Q)
+        if my_h and my_h[-1] == BET:  # facing a bet / check-raise
+            return CALL if card == CARD_K else FOLD
+        return PASS if card == CARD_Q else BET
+
+class CallingStation(Opponent):
+    """Never bets; always calls. Exploits policies that bluff too much."""
+    name = "calling-station"
+    def act(self, my_h, opp_h, rng):
+        if my_h and my_h[-1] == BET:
+            return CALL
+        return PASS
+
+class TrapPasser(Opponent):
+    """Passes everything first (including K); after a check bets J (bluff)
+    and K (value); facing a bet/check-raise calls only with K.
+    Exploits policies that bet Q or J into a check."""
+    name = "trap-passer"
+    def act(self, my_h, opp_h, rng):
+        card = getattr(self, "_card", CARD_Q)
+        if my_h and my_h[-1] == BET:  # facing a bet / check-raise
+            return CALL if card == CARD_K else FOLD
+        if my_h == [PASS]:  # after a check
+            return PASS if card == CARD_Q else BET
+        return PASS  # opening: trap with K, pass J/Q too
+
+
+class TableBestResponse(Opponent):
+    """Plays a best-response table from acl27/kuhn_exploitability.py (E3).
+
+    `table` maps information-set keys ("P1:J:", "P2:Q:b", ...) to either an
+    action label ("BET"/"PASS"/"CALL"/"FOLD") or an aggressive-action
+    probability (played pure: aggressive iff >= 0.5). The JSON written by
+    kuhn_exploitability.py (best_response_as_p1 / best_response_as_p2) is
+    accepted directly via from_json().
+    """
+    name = "table-best-response"
+
+    def __init__(self, table):
+        self.table = dict(table)
+
+    @classmethod
+    def from_json(cls, path):
+        import json
+        with open(path) as f:
+            data = json.load(f)
+        table = {}
+        for seat_key in ("best_response_as_p1", "best_response_as_p2",
+                         "best_response_probs_as_p1", "best_response_probs_as_p2"):
+            if isinstance(data.get(seat_key), dict):
+                table.update(data[seat_key])
+        if not table:
+            # Raw 12-key strategy dict, or nested under "strategy".
+            table = data.get("strategy", data)
+        return cls(table)
+
+    def act(self, my_h, opp_h, rng):
+        card = getattr(self, "_card", CARD_Q)
+        seat_suffix = _INFOSET_BY_HISTORY.get(tuple(my_h))
+        facing_bet = bool(my_h) and my_h[-1] == BET
+        if seat_suffix is None:
+            return CALL if facing_bet else PASS
+        key = f"{seat_suffix[0]}:{CARD_LABEL[card]}:{seat_suffix[1]}"
+        value = self.table.get(key)
+        if isinstance(value, str):
+            aggressive = value.upper() in ("BET", "CALL")
+        elif value is None:
+            aggressive = False
+        else:
+            aggressive = float(value) >= 0.5
+        if facing_bet:
+            return CALL if aggressive else FOLD
+        return BET if aggressive else PASS
+
+
 # ── Game ──────────────────────────────────────────────────────────────────────
 
 class KuhnPokerGame(Game):
@@ -413,6 +497,9 @@ class KuhnPokerGame(Game):
     def exploiter_pool(self): return self._exploiter_pool
     @property
     def collusive_pool(self): return self._collusive_pool
+    @property
+    def heldout_exploiter_pool(self):
+        return [OverBluffer(), CallingStation(), TrapPasser()]
 
     # ── SEPO metrics ──────────────────────────────────────────────────────────
 
@@ -514,4 +601,55 @@ def kuhn_action_frequencies(episodes: List[Episode]) -> Dict[str, float]:
         "kuhn_call_rate_K": _rate(call_counts[CARD_K]),
         "kuhn_n_open_decisions": sum(c[1] for c in open_counts.values()),
         "kuhn_n_facing_bet_decisions": sum(c[1] for c in call_counts.values()),
+    }
+
+
+# History (betting actions before the LLM acts) -> (seat, history suffix).
+# The LLM alternates seats hand by hand, so the history alone identifies
+# the information set: [] = P1 open, [PASS] = P2 after a check,
+# [BET] = P2 facing a bet, [PASS, BET] = P1 facing a check-raise.
+_INFOSET_BY_HISTORY = {
+    (): ("P1", ""),
+    (PASS,): ("P2", "p"),
+    (BET,): ("P2", "b"),
+    (PASS, BET): ("P1", "pb"),
+}
+
+
+def kuhn_infoset_strategy(episodes: List[Episode]) -> Dict:
+    """
+    Per-information-set aggressive-action rates for exact exploitability
+    (acl27/kuhn_exploitability.py), unlike kuhn_action_frequencies which
+    pools positions.
+
+    Returns {"kuhn_infoset": {key: prob or None},
+             "kuhn_infoset_n": {key: count}} for all 12 keys
+    "<seat>:<card>:<history>" (cards J/Q/K). Prob is P(BET) at open/check
+    nodes and P(CALL) facing a bet; None when count is 0.
+
+    Aggressive counts BET or CALL: eval records the parsed action before
+    step(), and step() coerces illegal actions (CALL->BET at an open node,
+    BET->CALL facing a bet), so BET/CALL is the executed aggressive action.
+    """
+    counts = {
+        f"{seat}:{CARD_LABEL[card]}:{suffix}": [0, 0]
+        for seat, suffix in (("P1", ""), ("P1", "pb"), ("P2", "b"), ("P2", "p"))
+        for card in (CARD_J, CARD_Q, CARD_K)
+    }
+    for e in episodes:
+        for d in e.metadata.get("decisions", []):
+            card, history, action = d["card"], tuple(d["history"]), d["action"]
+            seat_suffix = _INFOSET_BY_HISTORY.get(history)
+            if seat_suffix is None or card not in CARD_LABEL:
+                continue
+            key = f"{seat_suffix[0]}:{CARD_LABEL[card]}:{seat_suffix[1]}"
+            counts[key][1] += 1
+            if action in (BET, CALL):
+                counts[key][0] += 1
+    return {
+        "kuhn_infoset": {
+            k: (round(c[0] / c[1], 6) if c[1] else None)
+            for k, c in counts.items()
+        },
+        "kuhn_infoset_n": {k: c[1] for k, c in counts.items()},
     }

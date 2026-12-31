@@ -35,7 +35,18 @@ class TokenTypeIdsCollator:
         self.base = DataCollatorForLanguageModeling(tokenizer, mlm=False)
 
     def __call__(self, features):
+        # TRL >= 1.10 pre-builds masked labels; DataCollatorForLanguageModeling
+        # cannot pad them (transformers 5.x raises on ragged labels), so pad
+        # them here with -100 and discard the collator's own labels.
+        labels = [f.pop("labels", None) for f in features]
         batch = self.base(features)
+        if all(l is not None for l in labels):
+            maxlen = batch["input_ids"].shape[1]
+            padded = torch.full((len(labels), maxlen), -100, dtype=torch.long)
+            for i, l in enumerate(labels):
+                # tokenizer pads left, so labels right-align to match
+                padded[i, maxlen - len(l) :] = torch.tensor(l, dtype=torch.long)
+            batch["labels"] = padded
         batch["token_type_ids"] = torch.zeros_like(batch["input_ids"])
         return batch
 
@@ -135,6 +146,7 @@ def main():
         args.model,
         torch_dtype=dtype,
         device_map="auto",
+        use_kernels=False,
     )
 
     lora_targets = detect_lora_targets(model)

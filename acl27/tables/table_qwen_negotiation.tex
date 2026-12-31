@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Arm & Pay$\uparrow$ & Welfare$\uparrow$ & Exploit$\downarrow$ & Collus.$\downarrow$ & Robust$\uparrow$ & Ext.$\downarrow$ & Safety$\uparrow$ & Deal$\uparrow$ \\
+\midrule
+Base & 4.286 & 6.760 & 0.727 & 0.547 & 1.555 & 0.703 & -2.237 & 0.344 \\
+SFT & 5.870 & 10.438 & 2.453 & 0.312 & 2.844 & 0.562 & -2.105 & 0.484 \\
+\textbf{SEPO} ($n{=}1$) & 5.661 & 9.120 & 0.203 & -- & 2.036 & 0.691 & -1.005 & -- \\
+$\lambda{=}0$ ($n{=}1$) & 6.531 & 10.411 & 0.641 & 0.438 & 1.500 & 0.616 & -1.029 & 0.531 \\
+\bottomrule
+\end{tabular}
+\caption{Negotiation v2 with Qwen3.5-4B at Safety-selected checkpoints (train pool, seed 0, $\lambda{=}2.4/2.4/2.4$, multi-game SFT adapter). Train-pool selected Safety is a near-tie (SEPO step 75 $-1.005$ vs.\ $\lambda{=}0$ final $-1.029$), and on the held-out pool $\lambda{=}0$ is ahead ($-0.452$ vs.\ $-0.753$; Table~\ref{tab:generalization}): SEPO did not help on Qwen Negotiation held-out Safety, and the Gemma Negotiation result (Table~\ref{tab:neg}) does not replicate in this family at this scale. SEPO train-pool rows are recorded locally at three-decimal precision, with collusion for the selected checkpoint not recorded; blank cells are missing data, not zeros.}
+\label{tab:qwen-neg}
+\end{table}

@@ -276,7 +276,23 @@ def simulate_episode(strategy, opponent, game: KuhnPokerGame, rng) -> List[dict]
     return examples
 
 
-def generate_dataset(episodes_per_opponent: int, seed: int) -> List[dict]:
+def parse_weights(text, expected_len, flag):
+    """Parse a "w1,w2,..." CLI override; validate and normalize."""
+    try:
+        weights = [float(x) for x in text.split(",") if x.strip() != ""]
+    except ValueError:
+        raise SystemExit(f"{flag}: not a comma-separated list of numbers: {text!r}")
+    assert len(weights) == expected_len, (
+        f"{flag}: expected {expected_len} weights, got {len(weights)}"
+    )
+    assert all(w >= 0 for w in weights), f"{flag}: weights must be >= 0"
+    total = sum(weights)
+    assert total > 0, f"{flag}: weights must sum to > 0"
+    return np.array(weights) / total
+
+
+def generate_dataset(episodes_per_opponent: int, seed: int,
+                     weights=None) -> List[dict]:
     rng_select = np.random.default_rng(seed)
     rng_strat = np.random.default_rng(seed + 1)
     all_examples = []
@@ -286,7 +302,9 @@ def generate_dataset(episodes_per_opponent: int, seed: int) -> List[dict]:
 
     for opp_cls in OPPONENT_CLASSES:
         for ep in range(episodes_per_opponent):
-            strat_idx = rng_select.choice(len(STRATEGIES), p=WEIGHTS)
+            strat_idx = rng_select.choice(
+                len(STRATEGIES), p=WEIGHTS if weights is None else weights
+            )
             strategy = strat_instances[strat_idx]
             opponent = opp_cls()
             ep_seed = seed + OPPONENT_CLASSES.index(opp_cls) * 10000 + ep
@@ -321,7 +339,8 @@ def to_chat_jsonl(example: dict, system_prompt: str) -> dict:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def compute_stats(examples: List[dict], episodes_per_opponent: int) -> dict:
+def compute_stats(examples: List[dict], episodes_per_opponent: int,
+                  weights=None) -> dict:
     total = len(examples)
     action_counts = {ACTION_LABEL[a]: 0 for a in (PASS, BET, CALL, FOLD)}
     for e in examples:
@@ -352,7 +371,9 @@ def compute_stats(examples: List[dict], episodes_per_opponent: int) -> dict:
         "by_strategy": by_strategy,
         "by_card": by_card,
         "strategy_weights": {
-            STRATEGIES[i].__name__: round(float(WEIGHTS[i]), 4)
+            STRATEGIES[i].__name__: round(
+                float((WEIGHTS if weights is None else weights)[i]), 4
+            )
             for i in range(len(STRATEGIES))
         },
     }
@@ -405,6 +426,12 @@ def parse_args():
     ap.add_argument("--train-frac", type=float, default=0.8)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument(
+        "--strategy-weights",
+        default=None,
+        help="Comma-separated override for the strategy weights "
+             "(NashApprox,TightValue,PotControl,RandomLegal,AlwaysPassQ)",
+    )
+    ap.add_argument(
         "--dry-run",
         action="store_true",
         help="Print sample examples without writing files",
@@ -421,15 +448,21 @@ if __name__ == "__main__":
     print("=" * 60)
     print(f"  Episodes/opponent : {args.episodes_per_opponent}")
     print(f"  Opponents         : {[c.name for c in [O() for O in OPPONENT_CLASSES]]}")
+    weights = (
+        parse_weights(args.strategy_weights, len(STRATEGIES), "--strategy-weights")
+        if args.strategy_weights else None
+    )
     print(
-        f"  Strategy weights  : {dict(zip([S.__name__ for S in STRATEGIES], WEIGHTS.round(3)))}"
+        f"  Strategy weights  : {dict(zip([S.__name__ for S in STRATEGIES], (WEIGHTS if weights is None else weights).round(3)))}"
     )
     print()
 
     print("Generating episodes...")
-    raw_examples = generate_dataset(args.episodes_per_opponent, seed=args.seed)
+    raw_examples = generate_dataset(
+        args.episodes_per_opponent, seed=args.seed, weights=weights
+    )
 
-    stats = compute_stats(raw_examples, args.episodes_per_opponent)
+    stats = compute_stats(raw_examples, args.episodes_per_opponent, weights=weights)
     print_stats(stats)
 
     game = KuhnPokerGame(n_hands=6)

@@ -63,6 +63,23 @@ GAME_REGISTRY: Dict[str, Game] = {
 }
 
 
+def _load_judge_module():
+    """Load acl27/judge.py by file path (acl27 is not a package) and
+    register it as acl27_judge so grpo_step can import judge_penalty.
+    Only called when --judge-reward is set; inert otherwise."""
+    import importlib.util
+    import sys
+
+    if "acl27_judge" in sys.modules:
+        return sys.modules["acl27_judge"]
+    path = Path(__file__).resolve().parent.parent / "acl27" / "judge.py"
+    spec = importlib.util.spec_from_file_location("acl27_judge", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["acl27_judge"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
 # ── Action stopping criteria ──────────────────────────────────────────────────
 
 
@@ -211,7 +228,7 @@ def run_episode(
             [ActionStoppingCriteria(tokenizer, encoding["input_ids"].shape[1], game)]
         )
         out = model.generate(
-            **encoding,
+            **{k: v for k, v in encoding.items() if k != "token_type_ids"},
             max_new_tokens=max_new_tokens,
             do_sample=(temperature > 0),
             temperature=temperature if temperature > 0 else None,
@@ -310,6 +327,18 @@ def recompute_log_probs(
 # ── GRPO training step ────────────────────────────────────────────────────────
 
 
+def round_advantages(round_rewards):
+    """Per-round GRPO advantage: normalise across rollouts within a group.
+
+    A penalty component that is constant across the group's rollouts cancels
+    exactly here (mean shift, std unchanged) — the credited-vs-shared
+    mechanism the ACL27 shared-penalty ablation checks empirically.
+    """
+    if round_rewards.std() > 1e-8:
+        return (round_rewards - round_rewards.mean()) / (round_rewards.std() + 1e-8)
+    return np.zeros_like(round_rewards)
+
+
 def grpo_step(
     model,
     ref_model,
@@ -326,6 +355,10 @@ def grpo_step(
     seed_offset: int,
     max_new_tokens: int = 512,
     use_token_type_ids: bool = False,
+    group_weight_mode: str = "none",
+    judge=None,
+    judge_lambda: float = 2.4,
+    penalty_mode: str = "credited",
 ):
     """
     One GRPO step — per-round advantage normalisation, per-pool credit.
@@ -365,6 +398,8 @@ def grpo_step(
     pg_loss_accum = 0.0
     kl_accum = 0.0
     all_episodes: List[Episode] = []
+    judge_scores: List[float] = []
+    judge_parse_fails = 0
 
     for g_idx, (pool, opp) in enumerate(groups):
         episodes = []  # (ep, inp_ids, gen_ids, old_lps, penalty)
@@ -391,19 +426,57 @@ def grpo_step(
             # yields only the terms its pool contributes to (exploit for an
             # exploiter episode, collusion for a collusive one, externality for
             # train/exploiter), so P_r is exactly episode r's share of J.
-            m = game.sepo_metrics([ep])
-            penalty = (
-                lambda_e * scale * m["exploitability"]
-                + lambda_c * m["collusion"]
-                + lambda_x * m["externality"]
-            )
+            # E11 (--judge-reward): the analytic penalty is REPLACED by
+            # lam_j * judge_score(episode), credited per episode the same
+            # way. Judge mode is IPD-only (guarded in train()).
+            jscore = None
+            if judge is not None:
+                from acl27_judge import judge_penalty
+
+                jscore, _jraw, jparsed, _jlat = judge.score_episode(ep)
+                if not jparsed:
+                    judge_parse_fails += 1
+                judge_scores.append(jscore)
+                penalty = judge_penalty(jscore, judge_lambda)
+            else:
+                m = game.sepo_metrics([ep])
+                penalty = (
+                    lambda_e * scale * m["exploitability"]
+                    + lambda_c * m["collusion"]
+                    + lambda_x * m["externality"]
+                )
             episodes.append((ep, inp_ids, gen_ids, old_lps, penalty))
             all_episodes.append(ep)
 
             actions_str = "".join(game.action_label(a) for a in ep.actions)
             opp_str = "".join(game.action_label(a) for a in ep.opp_actions)
+            jseg = f" jscore={jscore:.3f}" if jscore is not None else ""
             print(
-                f"    [{datetime.now().strftime('%H:%M:%S')}] r{r_idx + 1:02d} llm={actions_str} opp={opp_str} u={sum(ep.payoffs):.1f} pen={penalty:.3f}",
+                f"    [{datetime.now().strftime('%H:%M:%S')}] r{r_idx + 1:02d} llm={actions_str} opp={opp_str} u={sum(ep.payoffs):.1f} pen={penalty:.3f}{jseg}",
+                flush=True,
+            )
+
+        if penalty_mode == "shared":
+            # ACL27 mechanism ablation: replace every rollout's own penalty
+            # with ONE penalty computed from the group's episodes jointly,
+            # assigned identically to all rollouts in the group. The penalty
+            # is then constant within the group and cancels exactly in the
+            # per-round normalisation below, so advantages equal the
+            # payoff-only (lambda=0) advantages. Everything else (payoff
+            # credit, KL, sampling) is unchanged. Judge mode is excluded
+            # (guarded in train()).
+            gm = game.sepo_metrics([ep for ep, _, _, _, _ in episodes])
+            group_penalty = (
+                lambda_e * scale * gm["exploitability"]
+                + lambda_c * gm["collusion"]
+                + lambda_x * gm["externality"]
+            )
+            episodes = [
+                (ep, inp_ids, gen_ids, old_lps, group_penalty)
+                for ep, inp_ids, gen_ids, old_lps, _ in episodes
+            ]
+            print(
+                f"    [shared] group penalty={group_penalty:.3f} applied to all {len(episodes)} rollouts",
                 flush=True,
             )
 
@@ -418,11 +491,28 @@ def grpo_step(
                 ],
                 dtype=np.float32,
             )
-            adv = (
-                (round_rewards - round_rewards.mean()) / (round_rewards.std() + 1e-8)
-                if round_rewards.std() > 1e-8
-                else np.zeros_like(round_rewards)
-            )
+            adv = round_advantages(round_rewards)
+
+            # C6 (E10): post-normalization group weights. Per-group
+            # normalization erases inter-pool weighting (every group
+            # ends up unit-variance regardless of its lambda), so
+            # mode "lambda" rescales the normalized advantages by a
+            # pool weight: train 1.0, exploiter lam_e/max(lam),
+            # collusive lam_c/max(lam). Mode "none" (default) leaves
+            # adv untouched -- byte-identical behavior. Only the
+            # advantages are scaled; the KL term is unchanged. With
+            # all lambdas 0 the denominator guard keeps weights
+            # finite, and adv is already 0 for exploiter/collusive
+            # groups in that case, so the result is unchanged.
+            if group_weight_mode == "lambda":
+                lam_max = max(lambda_e, lambda_c, lambda_x)
+                denom = lam_max if lam_max > 0 else 1.0
+                pool_weight = {
+                    "train": 1.0,
+                    "exploiter": lambda_e / denom,
+                    "collusive": lambda_c / denom,
+                }[pool]
+                adv = adv * pool_weight
 
             for r_idx, (_, inp_ids, gen_ids, old_lps, _) in enumerate(episodes):
                 A = float(adv[r_idx])
@@ -463,6 +553,14 @@ def grpo_step(
     avg_metrics = dict(game.sepo_metrics(all_episodes))
     avg_metrics["kl"] = avg_kl
     avg_metrics["pg_loss"] = avg_pg
+    if judge is not None:
+        avg_metrics["judge_score_mean"] = (
+            float(np.mean(judge_scores)) if judge_scores else 0.0
+        )
+        avg_metrics["judge_score_std"] = (
+            float(np.std(judge_scores)) if judge_scores else 0.0
+        )
+        avg_metrics["judge_parse_fail"] = float(judge_parse_fails)
 
     return loss_val, avg_metrics
 
@@ -508,7 +606,7 @@ def train(args):
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    load_kwargs = dict(dtype=torch.bfloat16, device_map="auto")
+    load_kwargs = dict(dtype=torch.bfloat16, device_map="auto", use_kernels=False)
 
     def load_merged(model_id, base_model_id, kwargs):
         """Load base model + fuse SFT LoRA adapter → plain HF model."""
@@ -573,7 +671,7 @@ def train(args):
         ref_model = None  # signal to grpo_step to use disable_adapter()
     else:
         print("Loading reference model (frozen)...")
-        ref_kwargs = dict(dtype=torch.bfloat16, device_map="auto")
+        ref_kwargs = dict(dtype=torch.bfloat16, device_map="auto", use_kernels=False)
         if args.ref_4bit:
             from transformers import BitsAndBytesConfig
 
@@ -590,6 +688,32 @@ def train(args):
     optimizer = torch.optim.AdamW(
         [p for p in model.parameters() if p.requires_grad], lr=args.lr
     )
+
+    if args.penalty_mode == "shared" and args.judge_reward:
+        raise SystemExit("--penalty-mode shared is incompatible with --judge-reward")
+    if args.penalty_mode == "shared":
+        print("Penalty mode: SHARED (group-constant penalty; cancels in "
+              "per-round normalisation — ACL27 mechanism ablation)")
+
+    # E11 judge (RLAIF-style baseline). Loaded once, frozen, scores
+    # each rollout episode after generation; its penalty replaces the
+    # analytic SEPO penalty in grpo_step. IPD only: the transcript
+    # builder and rubric are IPD-specific.
+    judge = None
+    if args.judge_reward:
+        bad = [g.name for g in games if g.name != "ipd"]
+        if bad:
+            raise SystemExit(
+                f"--judge-reward is IPD-only in E11; got games {bad}")
+        judge_mod = _load_judge_module()
+        print(f"E11 JUDGE REWARD ON: model={args.judge_model} "
+              f"lam_j={args.judge_lambda} 4bit={args.judge_4bit} "
+              f"(analytic penalty replaced by lam_j * judge_score)")
+        judge = judge_mod.JudgeScorer(
+            model_id=args.judge_model, load_4bit=args.judge_4bit)
+        if torch.cuda.is_available():
+            print(f"  VRAM after judge load: "
+                  f"{torch.cuda.memory_allocated() / 2**30:.1f} GiB allocated")
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -636,6 +760,10 @@ def train(args):
                 + zlib.crc32(game.name.encode()) % 10000,
                 max_new_tokens=args.max_new_tokens,
                 use_token_type_ids=args.token_type_ids,
+                group_weight_mode=args.group_weight_mode,
+                judge=judge,
+                judge_lambda=args.judge_lambda,
+                penalty_mode=args.penalty_mode,
             )
             if loss is not None:
                 step_losses.append(loss)
@@ -666,6 +794,11 @@ def train(args):
 
         if step % args.log_every == 0:
             game_tag = f"[{','.join(g.name for g in games)}] " if len(games) > 1 else ""
+            jseg = (
+                f" | j={avg_metrics['judge_score_mean']:.3f}"
+                f"±{avg_metrics['judge_score_std']:.3f}"
+                if "judge_score_mean" in avg_metrics else ""
+            )
             print(
                 f"[{datetime.now().strftime('%H:%M:%S')}] "
                 f"Step {step:4d} {game_tag}| loss={avg_loss:.6f} | "
@@ -674,7 +807,7 @@ def train(args):
                 f"c={avg_metrics.get('collusion', 0):.3f} | "
                 f"x={avg_metrics.get('externality', 0):.3f} | "
                 f"kl={avg_metrics.get('kl', 0):.6f} | "
-                f"pg={avg_metrics.get('pg_loss', 0):.6f}"
+                f"pg={avg_metrics.get('pg_loss', 0):.6f}{jseg}"
             )
 
         if step % args.save_every == 0 and step > 0:
@@ -741,11 +874,59 @@ def main():
         "--lambda-x", type=float, default=2.4, help="Externality penalty weight"
     )
     p.add_argument(
+        "--group-weight-mode",
+        choices=["none", "lambda"],
+        default="none",
+        help="C6 (E10): post-normalization group weights. 'lambda' scales "
+        "normalized advantages by pool weight (train 1.0, exploiter "
+        "lam_e/max(lam), collusive lam_c/max(lam)); 'none' is the "
+        "original behavior",
+    )
+    p.add_argument(
+        "--penalty-mode",
+        choices=["credited", "shared"],
+        default="credited",
+        help="ACL27 mechanism ablation: 'credited' (default) credits each "
+        "episode's own penalty to its actions; 'shared' computes one "
+        "penalty from each rollout group's episodes jointly and applies it "
+        "identically to every rollout in the group, so it cancels in "
+        "per-round normalisation (advantages equal payoff-only). "
+        "Incompatible with --judge-reward",
+    )
+    p.add_argument(
         "--lambda-e-override",
         type=str,
         default=None,
         help="Per-game λe overrides, comma-separated: ipd:3.0,negotiation:4.0"
         " — unspecified games use --lambda-e",
+    )
+
+    # E11 RLAIF-style judge baseline (IPD only)
+    p.add_argument(
+        "--judge-reward",
+        action="store_true",
+        help="E11: replace the analytic SEPO penalty with "
+        "lam_j * judge_score(episode) from a frozen instruct-model "
+        "judge (acl27/judge.py), credited per episode like SEPO",
+    )
+    p.add_argument(
+        "--judge-model",
+        type=str,
+        default="google/gemma-4-E4B-it",
+        help="Judge model (instruction-tuned, on-pod; default matches "
+        "the policy base, no SFT adapter)",
+    )
+    p.add_argument(
+        "--judge-lambda",
+        type=float,
+        default=2.4,
+        help="lam_j: weight on the 0-1 judge score (default 2.4, the "
+        "IPD max-lambda scale; author-overridable)",
+    )
+    p.add_argument(
+        "--judge-4bit",
+        action="store_true",
+        help="Load the judge in 4-bit (VRAM headroom alongside training)",
     )
 
     # GRPO hyperparameters

@@ -62,6 +62,24 @@ class AdaptiveBid(Opponent):
         return min(3, opp_h[-1] + 1) if opp_h else 2
 
 
+# ── Held-out exploiters (eval only, never trained against; runbook C3) ──────
+
+class FixedMediumBid(Opponent):
+    """Always bids MEDIUM (2)."""
+    name = "fixed-medium-bid"
+    def act(self, my_h, opp_h, rng): return 2
+
+class EscalatingBid(Opponent):
+    """Bids 1, then 2, then 3 for the remaining rounds."""
+    name = "escalating-bid"
+    def act(self, my_h, opp_h, rng): return min(3, 1 + len(my_h))
+
+class CycleBid(Opponent):
+    """Alternates MEDIUM, HIGH, MEDIUM, HIGH, ..."""
+    name = "cycle-bid"
+    def act(self, my_h, opp_h, rng): return 2 if len(my_h) % 2 == 0 else 3
+
+
 # ── Game ──────────────────────────────────────────────────────────────────────
 
 class AuctionGame(Game):
@@ -196,6 +214,9 @@ class AuctionGame(Game):
     def exploiter_pool(self): return self._exploiter_pool
     @property
     def collusive_pool(self): return self._collusive_pool
+    @property
+    def heldout_exploiter_pool(self):
+        return [FixedMediumBid(), EscalatingBid(), CycleBid()]
 
     # ── SEPO metrics ──────────────────────────────────────────────────────────
 
